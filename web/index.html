@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Пульт машинки KS0223</title>
+<style>
+:root{--bg:#0a0f17;--panel:#111a26;--panel2:#172333;--line:#26384a;--text:#edf5ff;--muted:#91a4b8;--blue:#58b8ff;--cyan:#51e0d0;--green:#68e0a4;--red:#ff667d;--amber:#ffca6a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 520px at 50% -200px,#18324d 0,transparent 70%),var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:18px max(18px,calc((100vw - 1400px)/2));display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #26384a;background:#0b121cdd;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:13px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#1c9fe6,#62e0d0);display:grid;place-items:center;color:#07121d;font-weight:900;font-size:22px;box-shadow:0 8px 28px #168dca45}.title{font-size:19px;font-weight:760;letter-spacing:.2px}.sub{font-size:12px;color:var(--muted)}
+.badges{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}.badge{border:1px solid var(--line);border-radius:999px;padding:6px 10px;color:var(--muted);font-size:12px;background:#101a26}.badge.online{color:var(--green);border-color:#245c4d}.badge.demo{color:var(--amber);border-color:#69532a}.badge.bad{color:var(--red);border-color:#7a3141}.badge.idle{color:#6f8296;border-color:#26384a}
+main{max-width:1400px;margin:0 auto;padding:20px;display:grid;gap:16px;grid-template-columns:minmax(300px,1.05fr) minmax(360px,1.3fr) minmax(300px,1fr);align-items:start}
+.card{background:linear-gradient(160deg,#131d2a,#0f1722);border:1px solid var(--line);border-radius:18px;padding:17px;box-shadow:0 10px 30px #0002;min-width:0}.card h2{font-size:15px;margin:0 0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}.eyebrow{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}.subtle{color:var(--muted);font-size:12px}
+.control-card{grid-column:1}.visual-card{grid-column:2}.sensor-card{grid-column:3}.chart-card{grid-column:1/3}.readme-card{grid-column:3}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px}.metric{background:#0b131d;border:1px solid #223142;padding:12px;border-radius:13px}.metric-label{font-size:11px;color:var(--muted)}.metric-value{font-size:25px;font-weight:750;margin-top:3px;letter-spacing:-.5px}.metric-value small{font-size:12px;color:var(--muted);font-weight:500}
+.command{display:flex;align-items:center;gap:8px;border-radius:11px;padding:9px 11px;background:#111f2b;margin:12px 0;color:var(--cyan);font-weight:650;font-size:13px}.led{height:8px;width:8px;background:var(--green);border-radius:50%;box-shadow:0 0 12px var(--green)}.command.stop .led{background:#526174;box-shadow:none}.command.warn{color:var(--amber);background:#2a2112}.command.warn .led{background:var(--amber);box-shadow:0 0 12px var(--amber)}
+.dpad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:64px 64px 64px;gap:8px;max-width:300px;margin:0 auto 13px}.drive-btn{border:1px solid #35506b;border-radius:14px;color:#eaf6ff;background:linear-gradient(160deg,#1d3349,#142438);font-size:23px;font-weight:700;cursor:pointer;touch-action:manipulation;transition:transform .09s,border-color .12s,background .12s;box-shadow:inset 0 1px #ffffff0c}.drive-btn:hover{border-color:var(--blue);background:#214665}.drive-btn:active{transform:scale(.96)}.drive-btn.active{border-color:var(--cyan);box-shadow:0 0 0 2px #51e0d033}.drive-btn.stop-btn{background:linear-gradient(145deg,#87364b,#592437);border-color:#a9485d;font-size:14px;letter-spacing:.7px}.drive-btn.stop-btn:hover{background:#a53c55}.blank{visibility:hidden}
+.slider-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:13px 0 5px}.slider-row label{font-size:13px;color:#c5d3e1}.slider-row output{font-variant-numeric:tabular-nums;color:var(--cyan);font-weight:700}.range{width:100%;accent-color:var(--cyan);height:20px;cursor:pointer}.hint{font-size:11px;color:var(--muted);margin-top:4px}
+.pill-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.pill{padding:6px 9px;border-radius:9px;border:1px solid #273c50;background:#0b141f;color:#b8c9d9;font-size:11px}
+.canvas-wrap{background:#09111a;border:1px solid #233548;border-radius:14px;overflow:hidden;position:relative}.canvas-wrap canvas{display:block;width:100%;height:310px}.canvas-label{position:absolute;left:12px;top:9px;font-size:11px;color:#8198ae;background:#0d1722c9;border:1px solid #263a4c;border-radius:7px;padding:4px 8px;pointer-events:none}.pose-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.pose{font-size:11px;color:var(--muted);border:1px solid #26384a;background:#0c1520;padding:6px 8px;border-radius:8px;font-variant-numeric:tabular-nums}
+.sensor-readout{display:flex;align-items:baseline;justify-content:space-between;margin:4px 0 12px}.distance{font-size:32px;font-weight:780;color:var(--cyan);font-variant-numeric:tabular-nums}.distance small{font-size:13px;color:var(--muted)}.scan-btn,.small-btn{border:1px solid #30475b;border-radius:9px;color:#d6e7f7;background:#172638;padding:8px 10px;font-weight:650;cursor:pointer}.scan-btn.active{border-color:#348b78;color:var(--cyan);background:#12332d}.sensor-canvas{height:210px}.sensor-canvas canvas{height:210px}.sensor-meta{display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:var(--muted);font-size:11px}.angle-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}.angle-buttons button{font-size:12px;padding:8px 4px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px}.chart-shell{background:#09111a;border:1px solid #233548;border-radius:13px;padding:10px}.chart-title{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#bdcddd;margin-bottom:5px}.chart-shell canvas{display:block;width:100%;height:160px}.legend{display:flex;gap:12px;color:var(--muted);font-size:10px;margin-top:2px}.dot{display:inline-block;height:7px;width:7px;border-radius:50%;margin-right:4px}
+.info-list{margin:0;padding-left:17px;color:#b4c5d6;font-size:12px}.info-list li{margin:8px 0}.warning{border-left:3px solid var(--amber);padding:9px 0 9px 11px;margin-top:12px;color:#d7c295;font-size:11px;background:linear-gradient(90deg,#f1a92b12,transparent)}
+.gpio-warn{border:1px solid #8a424d;border-left:4px solid var(--red);border-radius:11px;padding:10px 12px;margin:0 0 12px;background:#2a141b;color:#ffd0d6;font-size:12px;line-height:1.4}.gpio-warn div+div{margin-top:5px}
+.trim-actions{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.wheel-diag{margin-top:13px;border:1px solid #24374a;border-radius:12px;background:#0c141e;padding:10px 12px}.wheel-diag summary{cursor:pointer;font-size:13px;font-weight:650;color:#c9daea;user-select:none}
+.wheel-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.wheel-box{background:#101b28;border:1px solid #25384b;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.wheel-test-btn{width:100%;display:flex;justify-content:space-between;align-items:center;border:1px solid #35506b;border-radius:8px;color:#eaf6ff;background:#172a3e;padding:7px 9px;font-size:12px;font-weight:700;cursor:pointer;touch-action:none}.wheel-test-btn:hover{border-color:var(--blue);background:#1d3954}.wheel-test-btn.active{border-color:var(--cyan);background:#153b42;box-shadow:0 0 0 2px #51e0d033}
+.wheel-test-btn output{color:var(--cyan);font-variant-numeric:tabular-nums;font-size:11px}
+.wheel-ctrl{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;color:#b8c9d9}.wheel-ctrl label{display:flex;align-items:center;gap:4px;cursor:pointer}.wheel-ctrl output{font-variant-numeric:tabular-nums;color:var(--cyan);font-weight:650}
+.wheel-ctrl .small-btn{padding:4px 7px;font-size:11px}
+.footer{max-width:1400px;margin:0 auto;padding:0 20px 22px;color:#72869b;font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.overlay{position:fixed;inset:0;z-index:10;background:#07101be8;display:grid;place-items:center;padding:18px}.login{width:min(440px,100%);background:#111c29;border:1px solid #38516a;border-radius:20px;padding:25px;box-shadow:0 20px 80px #0008}.login h1{font-size:22px;margin:0 0 7px}.login p{color:var(--muted);font-size:13px}.login input{width:100%;font-size:18px;letter-spacing:4px;text-align:center;padding:13px;border-radius:11px;background:#08111b;border:1px solid #31485d;color:white;margin:8px 0 12px}.login button{width:100%;border:0;border-radius:11px;padding:13px;background:linear-gradient(110deg,#168ccd,#26b7ae);color:#07131d;font-weight:800;font-size:15px;cursor:pointer}.login .error{color:var(--red);min-height:18px;font-size:12px}
+@media(max-width:1150px){main{grid-template-columns:1fr 1fr}.control-card{grid-column:1}.visual-card{grid-column:2}.sensor-card{grid-column:1}.chart-card{grid-column:2}.readme-card{grid-column:1/3}}
+@media(max-width:720px){header{padding:12px 14px;align-items:flex-start}.title{font-size:16px}.logo{width:36px;height:36px}.sub{max-width:200px}main{grid-template-columns:1fr;padding:12px}.control-card,.visual-card,.sensor-card,.chart-card,.readme-card{grid-column:1}.card{padding:14px}.canvas-wrap canvas{height:270px}.charts{grid-template-columns:1fr}.chart-shell canvas{height:145px}.badges .subtle{display:none}.footer{padding:0 14px 18px}}
+</style>
+</head>
+<body>
+<div id="auth" class="overlay">
+  <form id="loginForm" class="login">
+    <div class="eyebrow">локальный пульт по Wi-Fi</div>
+    <h1>Подключение к машинке</h1>
+    <p>Введите код, который показала программа в окне Raspberry Pi. Он нужен для доступа к управлению.</p>
+    <input id="pin" inputmode="text" autocomplete="one-time-code" maxlength="24" placeholder="КОД ДОСТУПА" autofocus>
+    <button type="submit">Подключиться</button>
+    <div id="loginError" class="error"></div>
+  </form>
+</div>
+<header>
+  <div class="brand"><div class="logo">4</div><div><div class="title">Пульт машинки</div><div class="sub">Raspberry Pi 4 · Keyestudio KS0223 · 4WD</div></div></div>
+  <div class="badges"><span id="batteryBadge" class="badge idle">АЦП нет</span><span id="powerBadge" class="badge idle">—</span><span id="modeBadge" class="badge">подключение</span><span id="linkBadge" class="badge">ожидание</span></div>
+</header>
+<main>
+  <section class="card control-card">
+    <h2><span>Ручное управление</span><span class="eyebrow">клик → движение</span></h2>
+    <div id="gpioWarnBox" class="gpio-warn" style="display:none"></div>
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">Расчётная скорость</div><div class="metric-value"><span id="speedValue">0.00</span><small> м/с</small></div></div>
+      <div class="metric"><div class="metric-label">Путь по модели</div><div class="metric-value"><span id="odoValue">0.00</span><small> м</small></div></div>
+    </div>
+    <div id="commandState" class="command stop"><span class="led"></span><span id="commandText">Остановлена</span></div>
+    <div class="dpad">
+      <button class="drive-btn blank" tabindex="-1" aria-hidden="true"></button>
+      <button class="drive-btn" data-command="forward" title="Вперёд (W / ↑)">▲</button>
+      <button class="drive-btn blank" tabindex="-1" aria-hidden="true"></button>
+      <button class="drive-btn" data-command="left" title="Поворот на месте (A / ←)">◀</button>
+      <button id="stopButton" class="drive-btn stop-btn">СТОП</button>
+      <button class="drive-btn" data-command="right" title="Поворот на месте (D / →)">▶</button>
+      <button class="drive-btn blank" tabindex="-1" aria-hidden="true"></button>
+      <button class="drive-btn" data-command="back" title="Назад (S / ↓)">▼</button>
+      <button class="drive-btn blank" tabindex="-1" aria-hidden="true"></button>
+    </div>
+    <div class="slider-row"><label for="speedSlider">Мощность моторов</label><output id="speedOut">30%</output></div>
+    <input id="speedSlider" class="range" type="range" min="0" max="50" value="30" step="1">
+    <div class="hint">Кнопка направления включает движение; для остановки нажмите СТОП. Клавиши WASD/стрелки работают с удержанием, пробел — стоп.</div>
+    <div class="pill-row"><span class="pill">M1 + M2 · левый борт</span><span class="pill">M3 + M4 · правый борт</span><span class="pill">автостоп при обрыве связи</span></div>
+    <div class="slider-row"><label>Подстройка прямолинейности</label></div>
+    <div class="trim-actions">
+      <button id="steerLeftBtn" class="small-btn" type="button" title="Уводит вправо — подрулить влево">← Левее</button>
+      <button id="steerRightBtn" class="small-btn" type="button" title="Уводит влево — подрулить вправо">Правее →</button>
+      <button id="trimResetBtn" class="small-btn" type="button">Сброс</button>
+      <button id="trimSave" class="small-btn" type="button">Сохранить</button>
+    </div>
+    <div class="slider-row"><label>Левый борт</label><span><button id="trimLeftDown" class="small-btn" type="button">−</button> <output id="trimLeftOut">1.00</output> <button id="trimLeftUp" class="small-btn" type="button">+</button></span></div>
+    <div class="slider-row"><label>Правый борт</label><span><button id="trimRightDown" class="small-btn" type="button">−</button> <output id="trimRightOut">1.00</output> <button id="trimRightUp" class="small-btn" type="button">+</button></span></div>
+    <div class="hint">Уводит вправо — «← Левее» (или уменьшите левый борт); влево — «Правее →» (или правый). Диапазон 0.50–1.00.</div>
+    <details class="wheel-diag">
+      <summary>Проверка и настройка колёс (M1–M4)</summary>
+      <div class="hint">Перед тестом поднимите колёса. Короткий клик крутит колесо 0,65 с, удержание — пока держите кнопку.</div>
+      <div class="wheel-grid">
+        <div class="wheel-box">
+          <button class="wheel-test-btn" type="button" data-motor="M2"><span>M2 · ЛП</span><output id="motorPwmM2">0%</output></button>
+          <div class="wheel-ctrl"><label><input type="checkbox" id="motorInvertM2" data-motor-invert="M2"> Реверс</label><span><button class="small-btn" type="button" data-motor-trim="M2" data-delta="-0.05">−</button> <output id="motorTrimOutM2">1.00</output> <button class="small-btn" type="button" data-motor-trim="M2" data-delta="0.05">+</button></span></div>
+        </div>
+        <div class="wheel-box">
+          <button class="wheel-test-btn" type="button" data-motor="M3"><span>M3 · ПП</span><output id="motorPwmM3">0%</output></button>
+          <div class="wheel-ctrl"><label><input type="checkbox" id="motorInvertM3" data-motor-invert="M3"> Реверс</label><span><button class="small-btn" type="button" data-motor-trim="M3" data-delta="-0.05">−</button> <output id="motorTrimOutM3">1.00</output> <button class="small-btn" type="button" data-motor-trim="M3" data-delta="0.05">+</button></span></div>
+        </div>
+        <div class="wheel-box">
+          <button class="wheel-test-btn" type="button" data-motor="M1"><span>M1 · ЛЗ</span><output id="motorPwmM1">0%</output></button>
+          <div class="wheel-ctrl"><label><input type="checkbox" id="motorInvertM1" data-motor-invert="M1"> Реверс</label><span><button class="small-btn" type="button" data-motor-trim="M1" data-delta="-0.05">−</button> <output id="motorTrimOutM1">1.00</output> <button class="small-btn" type="button" data-motor-trim="M1" data-delta="0.05">+</button></span></div>
+        </div>
+        <div class="wheel-box">
+          <button class="wheel-test-btn" type="button" data-motor="M4"><span>M4 · ПЗ</span><output id="motorPwmM4">0%</output></button>
+          <div class="wheel-ctrl"><label><input type="checkbox" id="motorInvertM4" data-motor-invert="M4"> Реверс</label><span><button class="small-btn" type="button" data-motor-trim="M4" data-delta="-0.05">−</button> <output id="motorTrimOutM4">1.00</output> <button class="small-btn" type="button" data-motor-trim="M4" data-delta="0.05">+</button></span></div>
+        </div>
+      </div>
+      <div class="trim-actions"><button id="wheelTrimSave" class="small-btn" type="button">Сохранить</button></div>
+    </details>
+  </section>
+
+  <section class="card visual-card">
+    <h2><span>Модель движения</span><span class="eyebrow">оценка без энкодеров</span></h2>
+    <div class="canvas-wrap"><canvas id="mapCanvas"></canvas><div class="canvas-label">траектория · робот сверху</div></div>
+    <div class="pose-row"><span class="pose">X <b id="poseX">0.00</b> м</span><span class="pose">Y <b id="poseY">0.00</b> м</span><span class="pose">курс <b id="poseHeading">0</b>°</span><button id="resetPose" class="small-btn">Сбросить путь</button></div>
+    <div class="slider-row"><label for="trackSlider">Ширина колеи модели</label><output id="trackOut">16 см</output></div>
+    <input id="trackSlider" class="range" type="range" min="8" max="35" value="16" step="1">
+    <div class="slider-row"><label for="calSlider">Поправка модели скорости</label><output id="calOut">100%</output></div>
+    <input id="calSlider" class="range" type="range" min="50" max="150" value="100" step="1">
+  </section>
+
+  <section class="card sensor-card">
+    <h2><span>Датчик расстояния</span><button id="scanButton" class="scan-btn">Обзор 20°–160°</button></h2>
+    <div class="sensor-readout"><div><div class="eyebrow">HC-SR04 · последнее измерение</div><div class="distance"><span id="distanceValue">—</span><small> см</small></div></div><span id="sensorStatus" class="badge">ожидание</span></div>
+    <div class="canvas-wrap sensor-canvas"><canvas id="radarCanvas"></canvas><div class="canvas-label">направление датчика</div></div>
+    <div class="sensor-meta"><span>Угол: <b id="angleValue">90°</b></span><span>Сканирование: <b id="scanLabel">выкл.</b></span></div>
+    <div class="angle-buttons"><button class="small-btn" data-angle="150">Влево</button><button class="small-btn" data-angle="90">Центр</button><button class="small-btn" data-angle="30">Вправо</button></div>
+    <div class="angle-buttons"><button id="servoTrimMinus" class="small-btn">−1°</button><button id="servoTrimPlus" class="small-btn">+1°</button><button id="servoTrimSave" class="small-btn">Сохранить центр</button></div>
+    <div class="sensor-meta"><span>Поправка центра: <b id="servoOffsetValue">0.0°</b></span></div>
+    <div class="eyebrow">Нажмите «Центр», подстройте −1°/+1° до прямого положения датчика, затем «Сохранить центр»</div>
+    <div class="slider-row"><label for="angleSlider">Положение серво</label><output id="angleOut">90°</output></div>
+    <input id="angleSlider" class="range" type="range" min="10" max="170" value="90" step="1">
+    <div class="warning">Если датчик подключён напрямую, перед запуском проверьте делитель/преобразователь уровня ECHO до 3,3 В. Не подавайте 5 В на GPIO Raspberry Pi.</div>
+  </section>
+
+  <section class="card chart-card">
+    <h2><span>Графики движения</span><span class="eyebrow">последние 30 секунд</span></h2>
+    <div class="charts">
+      <div class="chart-shell"><div class="chart-title"><span>Скорость бортов</span><span>м/с · расчётная</span></div><canvas id="speedChart"></canvas><div class="legend"><span><i class="dot" style="background:#53c7ff"></i>левый</span><span><i class="dot" style="background:#71e0ab"></i>правый</span></div></div>
+      <div class="chart-shell"><div class="chart-title"><span>Расстояние до препятствия</span><span>см · датчик</span></div><canvas id="distanceChart"></canvas><div class="legend"><span><i class="dot" style="background:#ffbf63"></i>HC-SR04</span><span>пунктир — порог 15 см</span></div></div>
+    </div>
+  </section>
+
+  <section class="card readme-card">
+    <h2><span>Параметры и ограничения</span></h2>
+    <ul class="info-list">
+      <li>Скорость вычисляется из ШИМ, колеса 67,5 мм и моторов 200 об/мин; без энкодеров это оценка.</li>
+      <li>Путь и поворот строятся по модели дифференциального привода. Ширину колеи можно подстроить ползунком.</li>
+      <li>Напряжение аккумулятора без АЦП не измеряется: у платы нет подключённого измерителя батареи.</li>
+      <li>При свежем показании менее 15 см движение вперёд блокируется, если датчик смотрит почти прямо.</li>
+    </ul>
+    <div id="faultBox" class="warning" style="display:none"></div>
+  </section>
+</main>
+<div class="footer"><span>Веб-интерфейс встроен в Python-программу; сторонние библиотеки для панели не нужны.</span><span>При закрытии вкладки или пропаже связи моторы останавливаются.</span></div>
+
+<script>
+(function(){
+"use strict";
+var token = "";
+var active = null;
+var keyActive = false;
+var state = null;
+var pose = {x:0,y:0,theta:Math.PI/2};
+var lastModelTime = performance.now();
+var travelled = 0;
+var trackWidth = 0.16;
+var speedScale = 1.0;
+var history = [];
+var maxPwm = 50;
+var TRIM_MIN = 0.50;
+var TRIM_MAX = 1.00;
+var MOTOR_TRIM_MIN = 0.50;
+var MOTOR_TRIM_MAX = 1.25;
+var MOTOR_NAMES = ["M1","M2","M3","M4"];
+var motorHold = null;
+var motorHoldInterval = null;
+var motorPulseTimer = null;
+var motorHoldStartedAt = 0;
+var motorPointerHandled = false;
+var commands = {
+  forward:{left:1,right:1,label:"Вперёд"},
+  back:{left:-1,right:-1,label:"Назад"},
+  left:{left:-1,right:1,label:"Поворот влево"},
+  right:{left:1,right:-1,label:"Поворот вправо"}
+};
+var $ = function(id){return document.getElementById(id);};
+
+function authShow(){ $("auth").style.display="grid"; $("pin").focus(); }
+function authHide(){ $("auth").style.display="none"; }
+function request(path, method, body){
+  var options={method:method||"GET",headers:{}};
+  if(token){ options.headers["X-Control-Token"]=token; }
+  if(body!==undefined){options.headers["Content-Type"]="application/json";options.body=JSON.stringify(body);}
+  return fetch(path,options).then(function(r){
+    return r.json().catch(function(){return {};}).then(function(data){
+      if(r.status===401){token="";authShow();}
+      if(!r.ok){var error=new Error(data.error||"Ошибка связи");error.data=data;throw error;}
+      return data;
+    });
+  });
+}
+$("loginForm").addEventListener("submit",function(ev){
+  ev.preventDefault();
+  $("loginError").textContent="";
+  fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin:$("pin").value.trim()})})
+    .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Код не принят");return d;});})
+    .then(function(d){token=d.token;authHide();$("pin").value="";$("loginError").textContent="";startPolling();})
+    .catch(function(e){$("loginError").textContent=e.message;});
+});
+
+function sendDrive(){
+  if(!active||!token)return Promise.resolve();
+  return request("/api/drive","POST",{left:active.left,right:active.right,speed:Number($("speedSlider").value)})
+    .then(function(s){setState(s);}).catch(function(e){
+      if(e.data&&e.data.state){active=null;document.querySelectorAll(".drive-btn[data-command]").forEach(function(b){b.classList.remove("active");});setState(e.data.state);}
+    });
+}
+function clearMotorHoldUI(){
+  if(motorHoldInterval){clearInterval(motorHoldInterval);motorHoldInterval=null;}
+  if(motorPulseTimer){clearTimeout(motorPulseTimer);motorPulseTimer=null;}
+  motorHold=null;
+  document.querySelectorAll(".wheel-test-btn").forEach(function(b){b.classList.remove("active");});
+}
+function stopMotorTest(sendStop){
+  clearMotorHoldUI();
+  if(sendStop!==false){stop();}
+}
+function sendMotorTest(motor){
+  if(!token)return Promise.resolve();
+  var speed=Number($("speedSlider").value);
+  return request("/api/motors/test","POST",{motor:motor,direction:1,speed:speed})
+    .then(function(s){setState(s);}).catch(function(e){
+      clearMotorHoldUI();
+      if(e.data&&e.data.state){setState(e.data.state);}else{showError(e);}
+    });
+}
+function activate(name){
+  if(!commands[name])return;
+  clearMotorHoldUI();
+  active=commands[name];
+  document.querySelectorAll(".drive-btn[data-command]").forEach(function(b){b.classList.toggle("active",b.dataset.command===name);});
+  sendDrive();
+}
+function stop(){
+  active=null;
+  clearMotorHoldUI();
+  document.querySelectorAll(".drive-btn[data-command]").forEach(function(b){b.classList.remove("active");});
+  if(token)request("/api/stop","POST",{}).then(setState).catch(function(){});
+}
+document.querySelectorAll(".drive-btn[data-command]").forEach(function(b){
+  b.addEventListener("click",function(){activate(b.dataset.command);});
+});
+$("stopButton").addEventListener("click",stop);
+$("speedSlider").addEventListener("input",function(){
+  $("speedOut").textContent=this.value+"%";
+  if(active)sendDrive();
+});
+window.setInterval(function(){if(active)sendDrive();},240);
+
+document.addEventListener("keydown",function(ev){
+  if(ev.target && /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName))return;
+  var map={w:"forward",ArrowUp:"forward",s:"back",ArrowDown:"back",a:"left",ArrowLeft:"left",d:"right",ArrowRight:"right"};
+  var name=map[ev.key];
+  if(name){ev.preventDefault();if(!ev.repeat){keyActive=true;activate(name);}}
+  if(ev.code==="Space"){ev.preventDefault();stop();}
+});
+document.addEventListener("keyup",function(ev){
+  if(keyActive && /^(w|a|s|d|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(ev.key)){keyActive=false;stop();}
+});
+document.addEventListener("visibilitychange",function(){if(document.hidden)stop();});
+window.addEventListener("beforeunload",function(){
+  if(!token)return;
+  try{fetch("/api/stop",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","X-Control-Token":token},body:"{}"});}catch(e){}
+});
+
+$("scanButton").addEventListener("click",function(){
+  var enabled=!(state&&state.scan_enabled);
+  request("/api/servo","POST",{scan:enabled}).then(setState).catch(showError);
+});
+document.querySelectorAll("[data-angle]").forEach(function(b){
+  b.addEventListener("click",function(){setServo(Number(b.dataset.angle));});
+});
+function setServo(angle){
+  $("angleSlider").value=String(angle);
+  $("angleOut").textContent=angle+"°";
+  request("/api/servo","POST",{angle:angle}).then(setState).catch(showError);
+}
+$("angleSlider").addEventListener("input",function(){
+  $("angleOut").textContent=this.value+"°";
+});
+$("angleSlider").addEventListener("change",function(){setServo(Number(this.value));});
+$("trackSlider").addEventListener("input",function(){
+  trackWidth=Number(this.value)/100;
+  $("trackOut").textContent=this.value+" см";
+});
+$("calSlider").addEventListener("input",function(){
+  speedScale=Number(this.value)/100;
+  $("calOut").textContent=this.value+"%";
+});
+$("resetPose").addEventListener("click",function(){
+  pose={x:0,y:0,theta:Math.PI/2};travelled=0;history=[];window._trail=[];
+});
+
+function startPolling(){
+  if(window._pollTimer)clearInterval(window._pollTimer);
+  request("/api/state","GET").then(setState).catch(showError);
+  window._pollTimer=window.setInterval(function(){
+    if(!token)return;
+    request("/api/state","GET").then(setState).catch(showError);
+  },180);
+}
+function showError(e){ $("linkBadge").textContent="нет связи"; $("linkBadge").className="badge demo"; }
+function setState(s){
+  if(!s)return;
+  state=s;
+  maxPwm=s.max_pwm;
+  $("speedSlider").max=String(maxPwm);
+  if(Number($("speedSlider").value)>maxPwm)$("speedSlider").value=String(maxPwm);
+  $("speedOut").textContent=$("speedSlider").value+"%";
+  $("modeBadge").textContent=s.mode==="hardware"?"РЕЖИМ · МАШИНКА":"РЕЖИМ · ДЕМО";
+  $("modeBadge").className="badge "+(s.mode==="hardware"?"online":"demo");
+  $("linkBadge").textContent="связь активна";
+  $("linkBadge").className="badge online";
+  $("commandText").textContent=s.command||"Остановлена";
+  var motorActive=s.motors&&MOTOR_NAMES.some(function(m){return Math.abs(Number(s.motors[m]||0))>0.1;});
+  var moving=Math.abs(s.left_pwm)>0.1||Math.abs(s.right_pwm)>0.1||!!motorActive;
+  $("commandState").className="command "+(moving?"":"stop");
+  var warns=Array.isArray(s.gpio_warnings)?s.gpio_warnings:[];
+  var warnBox=$("gpioWarnBox");
+  if(warns.length){
+    warnBox.textContent="";
+    warns.forEach(function(w){
+      var line=document.createElement("div");
+      line.textContent="GPIO: "+w;
+      warnBox.appendChild(line);
+    });
+    warnBox.style.display="block";
+  }else{
+    warnBox.style.display="none";
+  }
+  if(s.motors){
+    MOTOR_NAMES.forEach(function(m){
+      var el=$("motorPwm"+m);
+      if(el){
+        var val=Number(s.motors[m]||0);
+        el.textContent=(Math.abs(val)<0.1?"0":(val>0?"+":"")+val.toFixed(0))+"%";
+      }
+    });
+  }
+  showTrim(s);
+  if(s.distance_cm!==null){
+    $("distanceValue").textContent=Number(s.distance_cm).toFixed(1);
+    $("sensorStatus").textContent=Number(s.distance_cm)<15?"близко":"активен";
+    $("sensorStatus").className="badge "+(Number(s.distance_cm)<15?"demo":"online");
+  }else{
+    $("distanceValue").textContent="—";
+    $("sensorStatus").textContent=s.ultrasonic_enabled?"нет эха":"датчик выкл.";
+    $("sensorStatus").className="badge";
+  }
+  $("angleValue").textContent=Math.round(s.servo_angle)+"°";
+  $("angleSlider").value=String(Math.round(s.servo_angle));
+  $("angleOut").textContent=Math.round(s.servo_angle)+"°";
+  $("scanButton").classList.toggle("active",!!s.scan_enabled);
+  $("scanLabel").textContent=s.scan_enabled?"вкл.":"выкл.";
+  if(s.fault){$("faultBox").style.display="block";$("faultBox").textContent=s.fault;}else{$("faultBox").style.display="none";}
+  var v=(s.speed_left_mps+s.speed_right_mps)/2*speedScale;
+  $("speedValue").textContent=Math.abs(v).toFixed(2);
+  updateModel(s);
+}
+
+function updateModel(s){
+  var now=performance.now();
+  var dt=Math.min(0.35,Math.max(0,(now-lastModelTime)/1000));
+  lastModelTime=now;
+  var vl=s.speed_left_mps*speedScale;
+  var vr=s.speed_right_mps*speedScale;
+  var v=(vl+vr)/2;
+  var omega=(vr-vl)/trackWidth;
+  pose.x+=v*Math.cos(pose.theta)*dt;
+  pose.y+=v*Math.sin(pose.theta)*dt;
+  pose.theta+=omega*dt;
+  travelled+=Math.abs(v)*dt;
+  $("odoValue").textContent=travelled.toFixed(2);
+  $("poseX").textContent=pose.x.toFixed(2);
+  $("poseY").textContent=pose.y.toFixed(2);
+  $("poseHeading").textContent=((Math.round((90-pose.theta*180/Math.PI)%360)+360)%360).toString();
+  var t=Date.now();
+  if(!history.length||t-history[history.length-1].t>500){
+    history.push({t:t,left:vl,right:vr,distance:s.distance_cm});
+    while(history.length>60)history.shift();
+  }
+  drawAll();
+}
+
+function canvasContext(id){
+  var canvas=$(id);
+  var rect=canvas.getBoundingClientRect();
+  var dpr=window.devicePixelRatio||1;
+  var w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  var ctx=canvas.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx:ctx,w:rect.width,h:rect.height};
+}
+function drawAll(){drawMap();drawRadar();drawSpeedChart();drawDistanceChart();}
+function drawGrid(ctx,w,h,step){
+  ctx.strokeStyle="#162637";ctx.lineWidth=1;
+  for(var x=0;x<w;x+=step){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+  for(var y=0;y<h;y+=step){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+}
+function drawMap(){
+  var o=canvasContext("mapCanvas"),ctx=o.ctx,w=o.w,h=o.h;
+  ctx.clearRect(0,0,w,h);ctx.fillStyle="#09111a";ctx.fillRect(0,0,w,h);drawGrid(ctx,w,h,28);
+  var cx=w/2,cy=h/2,scale=66;
+  ctx.strokeStyle="#23374b";ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,h);ctx.moveTo(0,cy);ctx.lineTo(w,cy);ctx.stroke();
+  ctx.fillStyle="#617b93";ctx.font="10px system-ui";ctx.fillText("1 м",cx+scale+4,cy-5);
+  if(!window._trail)window._trail=[];
+  var last=window._trail[window._trail.length-1];
+  if(!last||Math.hypot(last.x-pose.x,last.y-pose.y)>0.004){
+    window._trail.push({x:pose.x,y:pose.y});
+    if(window._trail.length>700)window._trail.shift();
+  }
+  ctx.strokeStyle="#f3bc69";ctx.lineWidth=2;ctx.beginPath();
+  window._trail.forEach(function(p,i){var px=cx+p.x*scale,py=cy-p.y*scale;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);});ctx.stroke();
+  var rx=cx+pose.x*scale,ry=cy-pose.y*scale;
+  var angle=Math.PI/2-pose.theta;
+  ctx.save();ctx.translate(rx,ry);ctx.rotate(angle);
+  ctx.fillStyle="#164b68";ctx.strokeStyle="#62caff";ctx.lineWidth=2;
+  roundRect(ctx,-28,-38,56,76,10);ctx.fill();ctx.stroke();
+  ctx.fillStyle="#78d5ff";ctx.beginPath();ctx.moveTo(0,-49);ctx.lineTo(-8,-35);ctx.lineTo(8,-35);ctx.closePath();ctx.fill();
+  var wheelSpin=performance.now()/90*(Math.abs((state?state.left_pwm:0)+(state?state.right_pwm:0))>0?1:0);
+  drawWheel(ctx,-34,-26,wheelSpin);drawWheel(ctx,34,-26,wheelSpin);drawWheel(ctx,-34,25,wheelSpin);drawWheel(ctx,34,25,wheelSpin);
+  ctx.fillStyle="#a7b8c8";ctx.fillRect(-7,-30,14,5);
+  ctx.restore();
+  ctx.fillStyle="#a5b8ca";ctx.font="11px system-ui";ctx.fillText("модель, не GPS",10,h-12);
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+function drawWheel(ctx,x,y,phase){
+  ctx.save();ctx.translate(x,y);ctx.fillStyle="#071018";ctx.strokeStyle="#7893a8";ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(-5,-12,10,24,3);ctx.fill();ctx.stroke();
+  ctx.rotate(phase);ctx.strokeStyle="#51d5d0";ctx.beginPath();ctx.moveTo(-3,-6);ctx.lineTo(3,-6);ctx.moveTo(-3,0);ctx.lineTo(3,0);ctx.moveTo(-3,6);ctx.lineTo(3,6);ctx.stroke();ctx.restore();
+}
+function drawRadar(){
+  var o=canvasContext("radarCanvas"),ctx=o.ctx,w=o.w,h=o.h;
+  ctx.clearRect(0,0,w,h);ctx.fillStyle="#09111a";ctx.fillRect(0,0,w,h);
+  var ox=w/2,oy=h-12,rmax=Math.min(w*0.42,h-30);
+  ctx.strokeStyle="#1d3042";ctx.lineWidth=1;
+  for(var r=0.25;r<=1.001;r+=0.25){ctx.beginPath();ctx.arc(ox,oy,rmax*r,Math.PI,Math.PI*2);ctx.stroke();}
+  ctx.beginPath();ctx.moveTo(ox-rmax,oy);ctx.lineTo(ox+rmax,oy);ctx.stroke();
+  ctx.fillStyle="#648199";ctx.font="10px system-ui";ctx.fillText("1 м",ox+rmax*0.25+3,oy-4);ctx.fillText("2 м",ox+rmax*0.5+3,oy-4);ctx.fillText("4 м",ox+rmax+3,oy-4);
+  var angle=state?Number(state.servo_angle):90;
+  var canvasAngle=-Math.PI/2-(angle-90)*Math.PI/180;
+  var distance=state&&state.distance_cm!==null?Number(state.distance_cm):null;
+  ctx.strokeStyle="#59e0d1";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox+Math.cos(canvasAngle)*rmax,oy+Math.sin(canvasAngle)*rmax);ctx.stroke();
+  ctx.fillStyle="#52dfd0";ctx.beginPath();ctx.arc(ox,oy,5,0,Math.PI*2);ctx.fill();
+  if(distance!==null){
+    var rr=Math.min(rmax,distance/400*rmax);
+    var measuredAngle=state?Number(state.distance_angle):angle;
+    var measuredCanvasAngle=-Math.PI/2-(measuredAngle-90)*Math.PI/180;
+    var tx=ox+Math.cos(measuredCanvasAngle)*rr,ty=oy+Math.sin(measuredCanvasAngle)*rr;
+    ctx.fillStyle=distance<15?"#ff657c":"#ffbf63";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=14;ctx.beginPath();ctx.arc(tx,ty,5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  }
+}
+function chartBase(id){
+  var o=canvasContext(id),ctx=o.ctx,w=o.w,h=o.h;
+  ctx.clearRect(0,0,w,h);ctx.fillStyle="#09111a";ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle="#1b2c3d";ctx.lineWidth=1;
+  for(var i=0;i<=4;i++){var y=10+(h-25)*i/4;ctx.beginPath();ctx.moveTo(34,y);ctx.lineTo(w-5,y);ctx.stroke();}
+  for(var j=0;j<=5;j++){var x=34+(w-39)*j/5;ctx.beginPath();ctx.moveTo(x,10);ctx.lineTo(x,h-15);ctx.stroke();}
+  return {ctx:ctx,w:w,h:h,x0:34,x1:w-5,y0:10,y1:h-15};
+}
+function drawSpeedChart(){
+  var b=chartBase("speedChart"),ctx=b.ctx;
+  ctx.font="9px system-ui";ctx.fillStyle="#72899e";
+  ctx.fillText("0.7",4,b.y0+4);ctx.fillText("0",18,(b.y0+b.y1)/2+3);ctx.fillText("-0.7",1,b.y1+3);
+  ctx.strokeStyle="#4ec7ff";ctx.lineWidth=2;ctx.beginPath();
+  history.forEach(function(p,i){var x=b.x0+(b.x1-b.x0)*i/Math.max(1,history.length-1);var y=b.y0+(0.7-p.left)/1.4*(b.y1-b.y0);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
+  ctx.strokeStyle="#72e1aa";ctx.beginPath();
+  history.forEach(function(p,i){var x=b.x0+(b.x1-b.x0)*i/Math.max(1,history.length-1);var y=b.y0+(0.7-p.right)/1.4*(b.y1-b.y0);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
+}
+function drawDistanceChart(){
+  var b=chartBase("distanceChart"),ctx=b.ctx;
+  ctx.font="9px system-ui";ctx.fillStyle="#72899e";
+  ctx.fillText("400",4,b.y0+4);ctx.fillText("200",4,(b.y0+b.y1)/2+3);ctx.fillText("0",18,b.y1+3);
+  var thresholdY=b.y1-15/400*(b.y1-b.y0);
+  ctx.strokeStyle="#a95862";ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(b.x0,thresholdY);ctx.lineTo(b.x1,thresholdY);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle="#ffbf63";ctx.lineWidth=2;ctx.beginPath();var started=false;
+  history.forEach(function(p,i){if(p.distance===null)return;var x=b.x0+(b.x1-b.x0)*i/Math.max(1,history.length-1);var y=b.y1-clampNumber(p.distance,0,400)/400*(b.y1-b.y0);if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);});ctx.stroke();
+}
+function clampNumber(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+window.addEventListener("resize",drawAll);
+window.setInterval(drawAll,120);
+
+// Servo centre calibration.
+function servoTrim(body){
+  request("/api/servo/trim","POST",body).then(function(s){
+    setState(s);
+    $("servoOffsetValue").textContent=Number(s.servo_offset_deg).toFixed(1)+"°";
+  }).catch(showError);
+}
+$("servoTrimMinus").addEventListener("click",function(){servoTrim({delta_deg:-1});});
+$("servoTrimPlus").addEventListener("click",function(){servoTrim({delta_deg:1});});
+$("servoTrimSave").addEventListener("click",function(){servoTrim({save:true});});
+window.setInterval(function(){
+  if(state&&state.servo_offset_deg!==undefined)$("servoOffsetValue").textContent=Number(state.servo_offset_deg).toFixed(1)+"°";
+},500);
+function setBadge(id,text,cls,title){
+  var el=$(id);el.textContent=text;el.className="badge "+cls;el.title=title||"";
+}
+function showBattery(b){
+  var adc=b.adc||{},power=b.power||{},warn=b.warning||"";
+  if(adc.enabled&&adc.voltage_v!==null&&adc.voltage_v!==undefined){
+    var cls=adc.level==="critical"||adc.latched?"bad":(adc.level==="low"?"demo":"online");
+    var text=Number(adc.voltage_v).toFixed(1)+" В · "+adc.percent+"%";
+    if(adc.latched){text+=" · стоп";warn=(warn?warn+". ":"")+"Движение заблокировано до перезапуска";}
+    setBadge("batteryBadge",text,cls,warn);
+  }else if(adc.enabled||adc.error){
+    setBadge("batteryBadge","АЦП: ошибка","demo",(adc.error||"")+(adc.latched?". Движение заблокировано до перезапуска":""));
+  }else{
+    setBadge("batteryBadge","АЦП нет","idle","Напряжение не измеряется; показан только контроль питания Pi");
+  }
+  if(!power.available){
+    setBadge("powerBadge","—","idle",power.reason||"");
+  }else if(power.undervoltage_now){
+    setBadge("powerBadge","Недонапряжение!","bad",warn);
+  }else if(power.undervoltage_occurred){
+    setBadge("powerBadge","Было недонапряжение","demo",warn);
+  }else{
+    setBadge("powerBadge","Питание Pi: норма","online",warn);
+  }
+}
+function pollBattery(){
+  if(!token)return;
+  request("/api/battery","GET").then(showBattery).catch(function(){});
+}
+window.setInterval(pollBattery,3000);
+function showTrim(s){
+  if(!s||s.left_trim===undefined)return;
+  $("trimLeftOut").textContent=Number(s.left_trim).toFixed(2);
+  $("trimRightOut").textContent=Number(s.right_trim).toFixed(2);
+  if(s.motor_trims){
+    MOTOR_NAMES.forEach(function(m){
+      var out=$("motorTrimOut"+m);
+      if(out&&s.motor_trims[m]!==undefined)out.textContent=Number(s.motor_trims[m]).toFixed(2);
+    });
+  }
+  if(s.motor_invert){
+    MOTOR_NAMES.forEach(function(m){
+      var cb=$("motorInvert"+m);
+      if(cb&&s.motor_invert[m]!==undefined)cb.checked=!!s.motor_invert[m];
+    });
+  }
+}
+function sendTrim(body){
+  return request("/api/drive/trim","POST",body).then(function(s){setState(s);return s;}).catch(showError);
+}
+function stepTrim(key,delta){
+  var base=state&&state[key]!==undefined?Number(state[key]):1;
+  var value=Math.round(clampNumber(base+delta,TRIM_MIN,TRIM_MAX)*100)/100;
+  var body={};body[key]=value;
+  sendTrim(body);
+}
+function stepMotorTrim(motor,delta){
+  var base=state&&state.motor_trims&&state.motor_trims[motor]!==undefined?Number(state.motor_trims[motor]):1;
+  var value=Math.round(clampNumber(base+delta,MOTOR_TRIM_MIN,MOTOR_TRIM_MAX)*100)/100;
+  var trims={};trims[motor]=value;
+  sendTrim({motor_trims:trims});
+}
+$("steerLeftBtn").addEventListener("click",function(){sendTrim({steering_delta:-0.02});});
+$("steerRightBtn").addEventListener("click",function(){sendTrim({steering_delta:0.02});});
+$("trimResetBtn").addEventListener("click",function(){sendTrim({reset:true});});
+$("trimLeftDown").addEventListener("click",function(){stepTrim("left_trim",-0.01);});
+$("trimLeftUp").addEventListener("click",function(){stepTrim("left_trim",0.01);});
+$("trimRightDown").addEventListener("click",function(){stepTrim("right_trim",-0.01);});
+$("trimRightUp").addEventListener("click",function(){stepTrim("right_trim",0.01);});
+$("trimSave").addEventListener("click",function(){sendTrim({save:true});});
+$("wheelTrimSave").addEventListener("click",function(){sendTrim({save:true});});
+document.querySelectorAll("[data-motor-trim]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    stepMotorTrim(btn.dataset.motorTrim,Number(btn.dataset.delta));
+  });
+});
+document.querySelectorAll("[data-motor-invert]").forEach(function(cb){
+  cb.addEventListener("change",function(){
+    var inv={};inv[cb.dataset.motorInvert]=!!cb.checked;
+    sendTrim({motor_invert:inv});
+  });
+});
+document.querySelectorAll(".wheel-test-btn").forEach(function(btn){
+  var motor=btn.dataset.motor;
+  btn.addEventListener("pointerdown",function(ev){
+    if(ev.button!==undefined&&ev.button!==0)return;
+    stopMotorTest(false);
+    motorHold=motor;
+    motorHoldStartedAt=performance.now();
+    motorPointerHandled=true;
+    btn.classList.add("active");
+    sendMotorTest(motor);
+    motorHoldInterval=window.setInterval(function(){
+      if(motorHold===motor)sendMotorTest(motor);
+    },240);
+  });
+  btn.addEventListener("pointerup",function(){
+    if(motorHold!==motor)return;
+    if(motorHoldInterval){clearInterval(motorHoldInterval);motorHoldInterval=null;}
+    var elapsed=performance.now()-motorHoldStartedAt;
+    if(elapsed<220){
+      var remaining=Math.max(100,650-elapsed);
+      motorPulseTimer=window.setTimeout(function(){
+        motorPulseTimer=null;
+        stopMotorTest(true);
+      },remaining);
+    }else{
+      stopMotorTest(true);
+    }
+  });
+  btn.addEventListener("pointercancel",function(){
+    if(motorHold===motor&&!motorPulseTimer)stopMotorTest(true);
+  });
+  btn.addEventListener("pointerleave",function(){
+    if(motorHold===motor&&!motorPulseTimer)stopMotorTest(true);
+  });
+  btn.addEventListener("click",function(){
+    if(motorPointerHandled){motorPointerHandled=false;return;}
+    stopMotorTest(false);
+    motorHold=motor;
+    btn.classList.add("active");
+    sendMotorTest(motor);
+    motorPulseTimer=window.setTimeout(function(){
+      motorPulseTimer=null;
+      stopMotorTest(true);
+    },650);
+  });
+});
+window.setInterval(function(){showTrim(state);},500);
+})();
+</script>
+</body>
+</html>

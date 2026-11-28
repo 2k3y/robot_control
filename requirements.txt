@@ -1,0 +1,6 @@
+# On Raspberry Pi OS install it from apt instead of pip:
+#   sudo apt install python3-rpi.gpio
+# Optional, for jitter-free servo pulses (see README):
+#   sudo apt install pigpio python3-pigpio && sudo systemctl enable --now pigpiod
+# Running with --simulate needs nothing; everything else is the standard library.
+RPi.GPIO

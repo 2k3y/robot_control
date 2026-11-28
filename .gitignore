@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+handoff.md
+.env
+calibration.json.tmp
+calibration.json
