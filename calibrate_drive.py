@@ -41,7 +41,7 @@ def parse_args() -> argparse.Namespace:
         "--pwm",
         type=float,
         default=DEFAULT_SPEED_PWM,
-        help="мощность ШИМ, % (по умолчанию %(default)s)",
+        help="мощность ШИМ, %% (по умолчанию %(default)s)",
     )
     parser.add_argument(
         "--seconds",

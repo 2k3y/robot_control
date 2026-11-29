@@ -50,6 +50,11 @@ def create_handler(
 ) -> type[BaseHTTPRequestHandler]:
     valid_tokens: set[str] = set()
     token_lock = threading.Lock()
+    # Highest motion/stop seq seen per token. seq_lock is held across the check
+    # and the controller call, so a late command cannot overtake a STOP.
+    # Lock order: seq_lock -> controller.lock, never the other way round.
+    last_seq: dict[str, int] = {}
+    seq_lock = threading.Lock()
     index_body = index_html.encode("utf-8")
 
     class Handler(BaseHTTPRequestHandler):
@@ -72,6 +77,22 @@ def create_handler(
             supplied = self.headers.get("X-Control-Token", "")
             with token_lock:
                 return supplied in valid_tokens
+
+        def _claim_seq(self, data: dict[str, Any], is_stop: bool = False) -> bool:
+            """Record the request seq; False for a stale motion command.
+
+            The caller must hold seq_lock. Requests without seq are always
+            accepted; a stop is always accepted and only advances the seq.
+            """
+            seq = data.get("seq")
+            if not isinstance(seq, int) or isinstance(seq, bool):
+                return True
+            client = self.headers.get("X-Control-Token", "")
+            last = last_seq.get(client)
+            if last is not None and seq <= last:
+                return is_stop
+            last_seq[client] = seq
+            return True
 
         def _read_json(self) -> dict[str, Any]:
             try:
@@ -131,7 +152,10 @@ def create_handler(
 
             if path == "/api/auth":
                 supplied = str(data.get("pin", ""))
-                if not hmac.compare_digest(supplied, pin):
+                # Bytes: compare_digest raises TypeError on non-ASCII str.
+                if not hmac.compare_digest(
+                    supplied.encode("utf-8"), pin.encode("utf-8")
+                ):
                     self._write_json(403, {"error": "Неверный код доступа"})
                     return
                 token = secrets.token_urlsafe(24)
@@ -146,11 +170,17 @@ def create_handler(
 
             try:
                 if path == "/api/drive":
-                    accepted, result = controller.set_drive(
-                        float(data.get("left", 0)),
-                        float(data.get("right", 0)),
-                        float(data.get("speed", controller.speed_setting)),
-                    )
+                    left_dir = float(data.get("left", 0))
+                    right_dir = float(data.get("right", 0))
+                    drive_speed = float(data.get("speed", controller.speed_setting))
+                    with seq_lock:
+                        if self._claim_seq(data):
+                            accepted, result = controller.set_drive(
+                                left_dir, right_dir, drive_speed
+                            )
+                        else:
+                            # Late command: a newer motion or stop was handled.
+                            accepted, result = True, controller.state()
                     if accepted:
                         self._write_json(200, result)
                     else:
@@ -159,7 +189,10 @@ def create_handler(
                         )
                     return
                 if path == "/api/stop":
-                    self._write_json(200, controller.stop())
+                    with seq_lock:
+                        self._claim_seq(data, is_stop=True)
+                        result = controller.stop()
+                    self._write_json(200, result)
                     return
                 if path == "/api/drive/trim":
                     left = (
@@ -230,9 +263,14 @@ def create_handler(
                         speed: float | None = float(data["speed"])
                     else:
                         speed = None
-                    accepted, result = controller.set_motor_test(
-                        motor, direction=direction, speed=speed
-                    )
+                    with seq_lock:
+                        if self._claim_seq(data):
+                            accepted, result = controller.set_motor_test(
+                                motor, direction=direction, speed=speed
+                            )
+                        else:
+                            # Late command: a newer motion or stop was handled.
+                            accepted, result = True, controller.state()
                     if accepted:
                         self._write_json(200, result)
                     else:

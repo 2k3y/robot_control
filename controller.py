@@ -289,6 +289,8 @@ class RobotController:
         self._kickstart_until: dict[str, float] = {}
         self._applied_motors: dict[str, float] | None = None
         self._applied: tuple[float, float] | None = None
+        self._last_loop_error: str | None = None
+        self._last_motor_error: str | None = None
         self._last_ramp_time = time.monotonic()
         self._last_battery_check = time.monotonic()
         self.speed_setting = min(DEFAULT_SPEED_PWM, max_pwm)
@@ -328,91 +330,107 @@ class RobotController:
 
     def _background_loop(self) -> None:
         while not self.stop_event.wait(BACKGROUND_TICK_SECONDS):
-            now = time.monotonic()
-            with self.lock:
-                self._check_battery_locked(now)
-                if (
-                    self.command_deadline
-                    and now > self.command_deadline
-                    and self._has_active_motion_locked()
-                ):
+            try:
+                self._background_tick(time.monotonic())
+                self._last_loop_error = None
+            except Exception as exc:
+                text = f"{type(exc).__name__}: {exc}"
+                is_new = text != self._last_loop_error
+                self._last_loop_error = text
+                if is_new:
+                    LOG.exception("Background loop error; stopping motors")
+                with self.lock:
+                    self.fault = "Внутренняя ошибка: " + str(exc)
                     try:
-                        self._stop_locked("Потеряна связь — аварийная остановка")
-                    except Exception as exc:
-                        LOG.exception("Motor error during lease stop")
-                        self.fault = "Ошибка моторов: " + str(exc)
-                self._ramp_locked(now)
-                if self._kickstart_until:
-                    # Drop kickstart pulse cleanly at deadline even at constant target speed.
-                    self._safe_apply_locked(now, "kickstart update")
-                if (
-                    self.scan_enabled
-                    and now - self._last_scan_update >= SCAN_INTERVAL_SECONDS
-                ):
-                    self.servo_angle += self.scan_direction * SCAN_STEP_DEG
-                    if self.servo_angle >= SCAN_MAX_DEG:
-                        self.servo_angle = SCAN_MAX_DEG
-                        self.scan_direction = -1.0
-                    elif self.servo_angle <= SCAN_MIN_DEG:
-                        self.servo_angle = SCAN_MIN_DEG
-                        self.scan_direction = 1.0
-                    try:
-                        self.backend.set_servo(self.servo_angle)
-                        self._servo_moved_at = now
-                        self._servo_released = False
-                    except Exception as exc:
-                        LOG.exception("Servo error during scan; scan disabled")
-                        self.fault = "Ошибка сервопривода: " + str(exc)
-                        self.scan_enabled = False
-                    self._last_scan_update = now
-                if (
-                    not self.scan_enabled
-                    and not self._servo_released
-                    and now - self._servo_moved_at >= SERVO_SETTLE_SECONDS
-                ):
-                    # Stop the pulse once the servo has settled: no idle jitter.
-                    try:
-                        self.backend.release_servo()
-                    except Exception as exc:
-                        LOG.exception("Servo release failed")
-                        self.fault = "Ошибка сервопривода: " + str(exc)
-                    self._servo_released = True
+                        self._stop_locked("Внутренняя ошибка — остановлена")
+                    except Exception:
+                        if is_new:
+                            LOG.exception("Could not stop motors after a loop error")
 
+    def _background_tick(self, now: float) -> None:
+        with self.lock:
+            self._check_battery_locked(now)
             if (
-                self.ultrasonic_enabled
-                and now - self._last_sensor_read >= SENSOR_READ_INTERVAL_SECONDS
+                self.command_deadline
+                and now > self.command_deadline
+                and self._has_active_motion_locked()
             ):
                 try:
-                    measured = self.backend.read_distance_cm()
-                    with self.lock:
-                        if measured is not None:
-                            self.distance_cm = measured
-                            self.distance_updated = time.monotonic()
-                            self.distance_angle = self.servo_angle
-                            if (
-                                self.distance_cm < OBSTACLE_STOP_CM
-                                and FRONT_CONE_MIN_DEG
-                                <= self.distance_angle
-                                <= FRONT_CONE_MAX_DEG
-                                and (
-                                    (self.left > 0 and self.right > 0)
-                                    or (self.target_left > 0 and self.target_right > 0)
-                                    or (
-                                        self._test_motor is not None
-                                        and self._test_target > 0
-                                    )
-                                )
-                            ):
-                                self._stop_locked(
-                                    "Препятствие ближе 15 см — остановлена"
-                                )
+                    self._stop_locked("Потеряна связь — аварийная остановка")
                 except Exception as exc:
-                    fault = "Ошибка датчика: " + str(exc)
-                    with self.lock:
-                        if fault != self.fault:
-                            LOG.error("Sensor error: %s", exc, exc_info=exc)
-                        self.fault = fault
-                self._last_sensor_read = now
+                    LOG.exception("Motor error during lease stop")
+                    self.fault = "Ошибка моторов: " + str(exc)
+            self._ramp_locked(now)
+            if self._motor_outputs_locked(now) != self._applied_motors:
+                # Outputs changed without a ramp step (kickstart end, zero drive
+                # during a wheel test) or a previous set_motors failed: re-send.
+                self._safe_apply_locked(now, "output update")
+            if (
+                self.scan_enabled
+                and now - self._last_scan_update >= SCAN_INTERVAL_SECONDS
+            ):
+                self.servo_angle += self.scan_direction * SCAN_STEP_DEG
+                if self.servo_angle >= SCAN_MAX_DEG:
+                    self.servo_angle = SCAN_MAX_DEG
+                    self.scan_direction = -1.0
+                elif self.servo_angle <= SCAN_MIN_DEG:
+                    self.servo_angle = SCAN_MIN_DEG
+                    self.scan_direction = 1.0
+                try:
+                    self.backend.set_servo(self.servo_angle)
+                    self._servo_moved_at = now
+                    self._servo_released = False
+                except Exception as exc:
+                    LOG.exception("Servo error during scan; scan disabled")
+                    self.fault = "Ошибка сервопривода: " + str(exc)
+                    self.scan_enabled = False
+                self._last_scan_update = now
+            if (
+                not self.scan_enabled
+                and not self._servo_released
+                and now - self._servo_moved_at >= SERVO_SETTLE_SECONDS
+            ):
+                # Stop the pulse once the servo has settled: no idle jitter.
+                try:
+                    self.backend.release_servo()
+                except Exception as exc:
+                    LOG.exception("Servo release failed")
+                    self.fault = "Ошибка сервопривода: " + str(exc)
+                self._servo_released = True
+
+        if (
+            self.ultrasonic_enabled
+            and now - self._last_sensor_read >= SENSOR_READ_INTERVAL_SECONDS
+        ):
+            try:
+                measured = self.backend.read_distance_cm()
+                with self.lock:
+                    if measured is not None:
+                        self.distance_cm = measured
+                        self.distance_updated = time.monotonic()
+                        self.distance_angle = self.servo_angle
+                        if (
+                            self.distance_cm < OBSTACLE_STOP_CM
+                            and FRONT_CONE_MIN_DEG
+                            <= self.distance_angle
+                            <= FRONT_CONE_MAX_DEG
+                            and (
+                                (self.left > 0 and self.right > 0)
+                                or (self.target_left > 0 and self.target_right > 0)
+                                or (
+                                    self._test_motor is not None
+                                    and self._test_target > 0
+                                )
+                            )
+                        ):
+                            self._stop_locked("Препятствие ближе 15 см — остановлена")
+            except Exception as exc:
+                fault = "Ошибка датчика: " + str(exc)
+                with self.lock:
+                    if fault != self.fault:
+                        LOG.error("Sensor error: %s", exc, exc_info=exc)
+                    self.fault = fault
+            self._last_sensor_read = now
 
     def _check_battery_locked(self, now: float) -> None:
         """Ramp the wheels to zero and stop while the ADC reports a critical pack."""
@@ -556,8 +574,14 @@ class RobotController:
     def _safe_apply_locked(self, now: float, context: str) -> None:
         try:
             self._apply_locked(now)
+            self._last_motor_error = None
         except Exception as exc:
-            LOG.exception("Motor error during %s; motors stopped", context)
+            # The tick retries a failed apply every cycle: log each error once.
+            text = f"{type(exc).__name__}: {exc}"
+            is_new = text != self._last_motor_error
+            self._last_motor_error = text
+            if is_new:
+                LOG.exception("Motor error during %s; motors stopped", context)
             self.fault = "Ошибка моторов: " + str(exc)
             self.left = self.right = 0.0
             self.target_left = self.target_right = 0.0
@@ -573,7 +597,8 @@ class RobotController:
                 self._applied = (0.0, 0.0)
                 self._applied_motors = zeros
             except Exception:
-                LOG.exception("Could not stop motors after a motor error")
+                if is_new:
+                    LOG.exception("Could not stop motors after a motor error")
 
     def _ramp_locked(self, now: float) -> None:
         dt = max(0.0, now - self._last_ramp_time)
@@ -592,7 +617,8 @@ class RobotController:
         self._test_target = 0.0
         self._kickstart_until.clear()
         self.command_deadline = 0.0
-        # Unknown until the stop succeeds, so a failed stop is retried later.
+        # Unknown until the stop succeeds; while _applied_motors differs from
+        # the computed outputs, the background tick re-sends them.
         self._applied = None
         self._applied_motors = None
         zeros = _zero_motors()
