@@ -135,6 +135,16 @@ def main() -> int:
             "В config.py напряжения батареи должны идти по порядку: "
             "BATTERY_CRITICAL_V < BATTERY_LOW_V < BATTERY_FULL_V"
         )
+    if not (config.SERVO_MAX_SPEED_DEG_S > 0 and config.SERVO_UPDATE_SECONDS > 0):
+        parser.error(
+            "SERVO_MAX_SPEED_DEG_S и SERVO_UPDATE_SECONDS в config.py должны быть больше 0"
+        )
+    if config.SERVO_MAX_STEP_SECONDS < config.SERVO_UPDATE_SECONDS:
+        parser.error(
+            "SERVO_MAX_STEP_SECONDS в config.py должен быть не меньше SERVO_UPDATE_SECONDS"
+        )
+    if config.SERVO_PWM_STOP_WAIT_SECONDS < 0:
+        parser.error("SERVO_PWM_STOP_WAIT_SECONDS в config.py не может быть меньше 0")
 
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"

@@ -128,7 +128,7 @@ main{max-width:1400px;margin:0 auto;padding:20px;display:grid;gap:16px;grid-temp
     <div class="sensor-meta"><span>Угол: <b id="angleValue">90°</b></span><span>Сканирование: <b id="scanLabel">выкл.</b></span></div>
     <div class="angle-buttons"><button class="small-btn" data-angle="150">Влево</button><button class="small-btn" data-angle="90">Центр</button><button class="small-btn" data-angle="30">Вправо</button></div>
     <div class="angle-buttons"><button id="servoTrimMinus" class="small-btn">−1°</button><button id="servoTrimPlus" class="small-btn">+1°</button><button id="servoTrimSave" class="small-btn">Сохранить центр</button></div>
-    <div class="sensor-meta"><span>Поправка центра: <b id="servoOffsetValue">0.0°</b></span></div>
+    <div class="sensor-meta"><span>Поправка центра: <b id="servoOffsetValue">0.0°</b></span><span>Серво: <b id="servoDriver">—</b></span></div>
     <div class="eyebrow">Нажмите «Центр», подстройте −1°/+1° до прямого положения датчика, затем «Сохранить центр»</div>
     <div class="slider-row"><label for="angleSlider">Положение серво</label><output id="angleOut">90°</output></div>
     <input id="angleSlider" class="range" type="range" min="10" max="170" value="90" step="1">
@@ -327,10 +327,15 @@ function setServo(angle){
   $("angleOut").textContent=angle+"°";
   request("/api/servo","POST",{angle:angle}).then(setState).catch(showError);
 }
+var angleDragging=false;
+function endAngleDrag(){angleDragging=false;}
+$("angleSlider").addEventListener("pointerdown",function(){angleDragging=true;});
 $("angleSlider").addEventListener("input",function(){
+  angleDragging=true;
   $("angleOut").textContent=this.value+"°";
 });
-$("angleSlider").addEventListener("change",function(){setServo(Number(this.value));});
+$("angleSlider").addEventListener("change",function(){angleDragging=false;setServo(Number(this.value));});
+["pointerup","pointercancel","blur"].forEach(function(ev){$("angleSlider").addEventListener(ev,endAngleDrag);});
 $("trackSlider").addEventListener("input",function(){
   trackWidth=Number(this.value)/100;
   $("trackOut").textContent=this.value+" см";
@@ -400,8 +405,13 @@ function setState(s){
     $("sensorStatus").className="badge";
   }
   $("angleValue").textContent=Math.round(s.servo_angle)+"°";
-  $("angleSlider").value=String(Math.round(s.servo_angle));
-  $("angleOut").textContent=Math.round(s.servo_angle)+"°";
+  if(!angleDragging){
+    // The slider shows where the servo goes (while scanning: where it is now).
+    var sliderAngle=Math.round(s.scan_enabled||s.servo_target===undefined?s.servo_angle:s.servo_target);
+    $("angleSlider").value=String(sliderAngle);
+    $("angleOut").textContent=sliderAngle+"°";
+  }
+  if(s.servo_driver)$("servoDriver").textContent=s.servo_driver==="pigpio"?"pigpio":s.servo_driver==="rpi_gpio"?"программный ШИМ":"демо";
   $("scanButton").classList.toggle("active",!!s.scan_enabled);
   $("scanLabel").textContent=s.scan_enabled?"вкл.":"выкл.";
   if(s.fault){$("faultBox").style.display="block";$("faultBox").textContent=s.fault;}else{$("faultBox").style.display="none";}

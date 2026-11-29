@@ -28,6 +28,7 @@ from config import (
     SERVO_PERIOD_US,
     SERVO_PIN,
     SERVO_PWM_FREQUENCY_HZ,
+    SERVO_PWM_STOP_WAIT_SECONDS,
     SERVO_US_PER_DEG,
     SIM_ANGLE_DIVISOR_DEG,
     SIM_DISTANCE_AMPLITUDE_CM,
@@ -65,6 +66,7 @@ class SimulationBackend:
     """Safe desktop preview backend. It never imports or touches GPIO."""
 
     is_hardware = False
+    servo_holds = True  # no release needed: there is no pulse to jitter
 
     def __init__(self) -> None:
         self.angle = SERVO_CENTER_DEG
@@ -147,6 +149,8 @@ class RaspberryPiBackend:
         self.gpio_warnings: list[str] = []
         self.last_motors: dict[str, float] = {m["name"]: 0.0 for m in MOTORS}
         self._pigpio: Any = self._connect_pigpio()
+        # pigpio pulses are DMA-timed and stay on; software PWM is released when idle.
+        self.servo_holds = self.servo_driver == "pigpio"
 
         GPIO.setwarnings(False)
         GPIO.setmode(GPIO.BCM)
@@ -174,8 +178,7 @@ class RaspberryPiBackend:
                 # With pigpio servo the daemon owns SERVO_PIN; RPi.GPIO must not touch it.
                 GPIO.setup(SERVO_PIN, GPIO.OUT, initial=GPIO.LOW)
                 self._configured.append(SERVO_PIN)
-                self._servo_pwm = GPIO.PWM(SERVO_PIN, SERVO_PWM_FREQUENCY_HZ)
-                self._servo_pwm.start(0)
+            # Starts the servo pulse directly at the centre (PWM created on demand).
             self.set_servo(SERVO_CENTER_DEG)
             self.set_wheels(0.0, 0.0)
         except Exception:
@@ -485,7 +488,13 @@ class RaspberryPiBackend:
         if self.servo_driver == "pigpio" and self._pigpio is not None:
             self._pigpio.set_servo_pulsewidth(SERVO_PIN, round(pulse))
         else:
-            self._servo_pwm.ChangeDutyCycle(pulse / SERVO_PERIOD_US * 100.0)
+            duty = pulse / SERVO_PERIOD_US * 100.0
+            if self._servo_pwm is None:
+                # After a release (or at start): begin at the wanted duty, never 0.
+                self._servo_pwm = self.GPIO.PWM(SERVO_PIN, SERVO_PWM_FREQUENCY_HZ)
+                self._servo_pwm.start(duty)
+            else:
+                self._servo_pwm.ChangeDutyCycle(duty)
         self._servo_active = True
 
     def set_servo(self, angle: float) -> None:
@@ -503,12 +512,20 @@ class RaspberryPiBackend:
 
     def release_servo(self) -> None:
         """Stop sending pulses so the servo does not jitter while idle."""
+        pwm = None
         with self._lock:
             if self.servo_driver == "pigpio" and self._pigpio is not None:
                 self._pigpio.set_servo_pulsewidth(SERVO_PIN, 0)
-            else:
-                self._servo_pwm.ChangeDutyCycle(0)
+            elif self._servo_pwm is not None:
+                # stop() ends the software PWM thread after its current period,
+                # unlike ChangeDutyCycle(0), which can cut a pulse short.
+                pwm = self._servo_pwm
+                self._servo_pwm = None
+                pwm.stop()
             self._servo_active = False
+        if pwm is not None:
+            # Let the old PWM thread exit before a new PWM may use the pin.
+            time.sleep(SERVO_PWM_STOP_WAIT_SECONDS)
 
     def read_distance_cm(self) -> float | None:
         if self._closed:
