@@ -27,9 +27,10 @@ Simulation on any computer, no GPIO:
 ## Tests
 
     pip install -r requirements-dev.txt
-    python -m pytest
+    python -m pytest -q
+    ruff check .
 
-(The test suite and `requirements-dev.txt` arrive with the `feature/tests` branch.) Tests use `SimulationBackend` and mocks only; never real GPIO. Before finishing a change also run `ruff check .` and `ruff format .`.
+Tests use `SimulationBackend`, a recording stub backend and a fake `RPi.GPIO` module; never real GPIO or network beyond 127.0.0.1. An autouse fixture in `tests/conftest.py` redirects every calibration read/write to a temp file and fails if the repo `calibration.json` is touched. CI (`.github/workflows/tests.yml`) installs only `requirements-dev.txt`, not `requirements.txt` (RPi.GPIO does not install on ubuntu). Before finishing a change also run `ruff format .`.
 
 ## Rules
 

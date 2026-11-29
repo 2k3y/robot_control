@@ -102,3 +102,13 @@
 2. Проверьте, что pigpio работает: `systemctl status pigpiod` (должно быть `active (running)`). Без него импульс сервы формируется программно и плавает. В панели в карточке датчика видно, чем управляется серва: «pigpio» или «программный ШИМ».
 3. Если серва дёргается, когда крутятся моторы, поставьте конденсатор 470–1000 мкФ на питание 5 В сервы.
 4. Серва поворачивается плавно, не быстрее 120°/с. Скорость задаёт `SERVO_MAX_SPEED_DEG_S` в `config.py`.
+
+## Тесты
+
+Тесты не трогают GPIO и файл калибровки. На компьютере (Windows):
+
+    py -m pip install -r requirements-dev.txt
+    py -m pytest -q
+    py -m ruff check .
+
+На Pi или Linux: `python3 -m pip install -r requirements-dev.txt`, затем `python3 -m pytest -q` и `python3 -m ruff check .`.

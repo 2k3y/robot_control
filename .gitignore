@@ -5,3 +5,4 @@ handoff.md
 .env
 calibration.json.tmp
 calibration.json
+.pytest_cache/
