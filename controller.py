@@ -414,13 +414,11 @@ class RobotController:
                             and FRONT_CONE_MIN_DEG
                             <= self.distance_angle
                             <= FRONT_CONE_MAX_DEG
+                            # A single-wheel test is not stopped here: see
+                            # set_motor_test.
                             and (
                                 (self.left > 0 and self.right > 0)
                                 or (self.target_left > 0 and self.target_right > 0)
-                                or (
-                                    self._test_motor is not None
-                                    and self._test_target > 0
-                                )
                             )
                         ):
                             self._stop_locked("Препятствие ближе 15 см — остановлена")
@@ -729,10 +727,10 @@ class RobotController:
             is_moving = (
                 abs(clamped_dir) > MOTOR_DEADBAND and resolved_speed > MOTOR_DEADBAND
             )
-            is_forward = (
-                clamped_dir > MOTOR_DEADBAND and resolved_speed > MOTOR_DEADBAND
-            )
-            if not self._check_drive_safety_locked(now, is_moving, is_forward):
+            # No obstacle check: one wheel turning on a stand cannot drive into
+            # anything, and the sensor often reads close there. The critical
+            # battery block still applies.
+            if not self._check_drive_safety_locked(now, is_moving, is_forward=False):
                 return False, self.state_locked()
 
             if self._test_motor != motor:
@@ -740,7 +738,14 @@ class RobotController:
             self.left = self.right = 0.0
             self.target_left = self.target_right = 0.0
             target = clamped_dir * resolved_speed
-            if abs(target) < MOTOR_DEADBAND:
+            if abs(target) > MOTOR_DEADBAND:
+                # Below MOTOR_MIN_PWM the wheel may stall after the kickstart.
+                target = math.copysign(
+                    min(max(abs(target), MOTOR_MIN_PWM), self.max_pwm), target
+                )
+            else:
+                target = 0.0
+            if target == 0.0:
                 self._test_motor = None
                 self._test_target = 0.0
                 self._kickstart_until.clear()
@@ -939,6 +944,7 @@ class RobotController:
         return {
             "mode": "hardware" if self.backend.is_hardware else "simulation",
             "max_pwm": self.max_pwm,
+            "motor_min_pwm": min(MOTOR_MIN_PWM, self.max_pwm),
             "left_trim": self.left_trim,
             "right_trim": self.right_trim,
             "motor_trims": dict(self.motor_trims),
