@@ -25,10 +25,12 @@ main{max-width:1400px;margin:0 auto;padding:20px;display:grid;gap:16px;grid-temp
 .info-list{margin:0;padding-left:17px;color:#b4c5d6;font-size:12px}.info-list li{margin:8px 0}.warning{border-left:3px solid var(--amber);padding:9px 0 9px 11px;margin-top:12px;color:#d7c295;font-size:11px;background:linear-gradient(90deg,#f1a92b12,transparent)}
 .gpio-warn{border:1px solid #8a424d;border-left:4px solid var(--red);border-radius:11px;padding:10px 12px;margin:0 0 12px;background:#2a141b;color:#ffd0d6;font-size:12px;line-height:1.4}.gpio-warn div+div{margin-top:5px}
 .trim-actions{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
-.wheel-diag{margin-top:13px;border:1px solid #24374a;border-radius:12px;background:#0c141e;padding:10px 12px}.wheel-diag summary{cursor:pointer;font-size:13px;font-weight:650;color:#c9daea;user-select:none}
-.wheel-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.wheel-box{background:#101b28;border:1px solid #25384b;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
-.wheel-test-btn{width:100%;display:flex;justify-content:space-between;align-items:center;border:1px solid #35506b;border-radius:8px;color:#eaf6ff;background:#172a3e;padding:7px 9px;font-size:12px;font-weight:700;cursor:pointer;touch-action:none}.wheel-test-btn:hover{border-color:var(--blue);background:#1d3954}.wheel-test-btn.active{border-color:var(--cyan);background:#153b42;box-shadow:0 0 0 2px #51e0d033}
-.wheel-test-btn output{color:var(--cyan);font-variant-numeric:tabular-nums;font-size:11px}
+.wheel-diag{margin-top:13px;border:1px solid #24374a;border-radius:12px;background:#0c141e;padding:10px 12px}.wheel-title{font-size:13px;font-weight:650;color:#c9daea}
+.wheel-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.wheel-box{background:#101b28;border:1px solid #25384b;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.wheel-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#eaf6ff}.wheel-head output{color:var(--cyan);font-variant-numeric:tabular-nums;font-size:11px}
+.wheel-dirs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wheel-test-btn{width:100%;border:1px solid #35506b;border-radius:8px;color:#eaf6ff;background:#172a3e;padding:8px 4px;font-size:12px;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}.wheel-test-btn:hover{border-color:var(--blue);background:#1d3954}.wheel-test-btn.active{border-color:var(--cyan);background:#153b42;box-shadow:0 0 0 2px #51e0d033}
+.wheel-speed{display:flex;align-items:center;gap:6px;font-size:11px;color:#b8c9d9}.wheel-speed .range{flex:1;min-width:0}.wheel-speed output{font-variant-numeric:tabular-nums;color:var(--cyan);font-weight:650;min-width:30px;text-align:right}
 .wheel-ctrl{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;color:#b8c9d9}.wheel-ctrl label{display:flex;align-items:center;gap:4px;cursor:pointer}.wheel-ctrl output{font-variant-numeric:tabular-nums;color:var(--cyan);font-weight:650}
 .wheel-ctrl .small-btn{padding:4px 7px;font-size:11px}
 .footer{max-width:1400px;margin:0 auto;padding:0 20px 22px;color:#72869b;font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -86,29 +88,37 @@ main{max-width:1400px;margin:0 auto;padding:20px;display:grid;gap:16px;grid-temp
     <div class="slider-row"><label>Левый борт</label><span><button id="trimLeftDown" class="small-btn" type="button">−</button> <output id="trimLeftOut">1.00</output> <button id="trimLeftUp" class="small-btn" type="button">+</button></span></div>
     <div class="slider-row"><label>Правый борт</label><span><button id="trimRightDown" class="small-btn" type="button">−</button> <output id="trimRightOut">1.00</output> <button id="trimRightUp" class="small-btn" type="button">+</button></span></div>
     <div class="hint">Уводит вправо — «← Левее» (или уменьшите левый борт); влево — «Правее →» (или правый). Диапазон 0.50–1.00.</div>
-    <details class="wheel-diag">
-      <summary>Проверка и настройка колёс (M1–M4)</summary>
-      <div class="hint">Перед тестом поднимите колёса. Короткий клик крутит колесо 0,65 с, удержание — пока держите кнопку.</div>
+    <div class="wheel-diag">
+      <div class="wheel-title">Проверка и настройка колёс (M1–M4)</div>
+      <div class="hint">Перед тестом поднимите колёса. «Вперёд» и «Назад»: короткий клик крутит колесо 0,65 с, удержание — пока держите кнопку. Скорость у каждого колеса своя, <span id="wheelMinNote">минимум 18%</span>: ниже колесо может не тронуться.</div>
       <div class="wheel-grid">
         <div class="wheel-box">
-          <button class="wheel-test-btn" type="button" data-motor="M2"><span>M2 · ЛП</span><output id="motorPwmM2">0%</output></button>
+          <div class="wheel-head"><span>M2 · ЛП</span><output id="motorPwmM2">0%</output></div>
+          <div class="wheel-dirs"><button class="wheel-test-btn" type="button" data-motor="M2" data-dir="1">Вперёд</button><button class="wheel-test-btn" type="button" data-motor="M2" data-dir="-1">Назад</button></div>
+          <div class="wheel-speed"><label for="motorSpeedM2">Скорость</label><input id="motorSpeedM2" class="range" type="range" min="18" max="50" value="23" step="1"><output id="motorSpeedOutM2">23%</output></div>
           <div class="wheel-ctrl"><label><input type="checkbox" id="motorInvertM2" data-motor-invert="M2"> Реверс</label><span><button class="small-btn" type="button" data-motor-trim="M2" data-delta="-0.05">−</button> <output id="motorTrimOutM2">1.00</output> <button class="small-btn" type="button" data-motor-trim="M2" data-delta="0.05">+</button></span></div>
         </div>
         <div class="wheel-box">
-          <button class="wheel-test-btn" type="button" data-motor="M3"><span>M3 · ПП</span><output id="motorPwmM3">0%</output></button>
+          <div class="wheel-head"><span>M3 · ПП</span><output id="motorPwmM3">0%</output></div>
+          <div class="wheel-dirs"><button class="wheel-test-btn" type="button" data-motor="M3" data-dir="1">Вперёд</button><button class="wheel-test-btn" type="button" data-motor="M3" data-dir="-1">Назад</button></div>
+          <div class="wheel-speed"><label for="motorSpeedM3">Скорость</label><input id="motorSpeedM3" class="range" type="range" min="18" max="50" value="23" step="1"><output id="motorSpeedOutM3">23%</output></div>
           <div class="wheel-ctrl"><label><input type="checkbox" id="motorInvertM3" data-motor-invert="M3"> Реверс</label><span><button class="small-btn" type="button" data-motor-trim="M3" data-delta="-0.05">−</button> <output id="motorTrimOutM3">1.00</output> <button class="small-btn" type="button" data-motor-trim="M3" data-delta="0.05">+</button></span></div>
         </div>
         <div class="wheel-box">
-          <button class="wheel-test-btn" type="button" data-motor="M1"><span>M1 · ЛЗ</span><output id="motorPwmM1">0%</output></button>
+          <div class="wheel-head"><span>M1 · ЛЗ</span><output id="motorPwmM1">0%</output></div>
+          <div class="wheel-dirs"><button class="wheel-test-btn" type="button" data-motor="M1" data-dir="1">Вперёд</button><button class="wheel-test-btn" type="button" data-motor="M1" data-dir="-1">Назад</button></div>
+          <div class="wheel-speed"><label for="motorSpeedM1">Скорость</label><input id="motorSpeedM1" class="range" type="range" min="18" max="50" value="23" step="1"><output id="motorSpeedOutM1">23%</output></div>
           <div class="wheel-ctrl"><label><input type="checkbox" id="motorInvertM1" data-motor-invert="M1"> Реверс</label><span><button class="small-btn" type="button" data-motor-trim="M1" data-delta="-0.05">−</button> <output id="motorTrimOutM1">1.00</output> <button class="small-btn" type="button" data-motor-trim="M1" data-delta="0.05">+</button></span></div>
         </div>
         <div class="wheel-box">
-          <button class="wheel-test-btn" type="button" data-motor="M4"><span>M4 · ПЗ</span><output id="motorPwmM4">0%</output></button>
+          <div class="wheel-head"><span>M4 · ПЗ</span><output id="motorPwmM4">0%</output></div>
+          <div class="wheel-dirs"><button class="wheel-test-btn" type="button" data-motor="M4" data-dir="1">Вперёд</button><button class="wheel-test-btn" type="button" data-motor="M4" data-dir="-1">Назад</button></div>
+          <div class="wheel-speed"><label for="motorSpeedM4">Скорость</label><input id="motorSpeedM4" class="range" type="range" min="18" max="50" value="23" step="1"><output id="motorSpeedOutM4">23%</output></div>
           <div class="wheel-ctrl"><label><input type="checkbox" id="motorInvertM4" data-motor-invert="M4"> Реверс</label><span><button class="small-btn" type="button" data-motor-trim="M4" data-delta="-0.05">−</button> <output id="motorTrimOutM4">1.00</output> <button class="small-btn" type="button" data-motor-trim="M4" data-delta="0.05">+</button></span></div>
         </div>
       </div>
-      <div class="trim-actions"><button id="wheelTrimSave" class="small-btn" type="button">Сохранить</button></div>
-    </details>
+      <div class="trim-actions"><button id="wheelStopAll" class="small-btn" type="button">Стоп всех колёс</button><button id="wheelTrimSave" class="small-btn" type="button">Сохранить</button></div>
+    </div>
   </section>
 
   <section class="card visual-card">
@@ -179,7 +189,7 @@ var motorHold = null;
 var motorHoldInterval = null;
 var motorPulseTimer = null;
 var motorHoldStartedAt = 0;
-var motorPointerHandled = false;
+var wheelSpeedReady = false;
 var seq = 0;
 var driveInFlight = false;
 var motorTestInFlight = false;
@@ -245,20 +255,35 @@ function clearMotorHoldUI(){
   motorHold=null;
   document.querySelectorAll(".wheel-test-btn").forEach(function(b){b.classList.remove("active");});
 }
-function stopMotorTest(sendStop){
+// motorHold = {motor, dir, btn}; callbacks compare by identity, so a late
+// reply or release for an old hold never touches a newer one.
+function releaseMotorHold(hold){
+  if(motorHold!==hold)return;
   clearMotorHoldUI();
-  if(sendStop!==false){stop();}
+  // Speed 0 with seq instead of /api/stop: a stop always runs, so a late one
+  // would kill a wheel pressed after it; a stale speed-0 test is ignored.
+  if(token)request("/api/motors/test","POST",{motor:hold.motor,direction:hold.dir,speed:0,seq:nextSeq()}).then(setState).catch(function(){});
 }
-function sendMotorTest(motor){
-  if(!token||motorTestInFlight)return Promise.resolve();
+function sendMotorTest(hold,keepalive){
+  if(!token||(keepalive&&motorTestInFlight))return Promise.resolve();
   motorTestInFlight=true;
-  var speed=Number($("speedSlider").value);
-  return request("/api/motors/test","POST",{motor:motor,direction:1,speed:speed,seq:nextSeq()})
+  var speed=Number($("motorSpeed"+hold.motor).value);
+  return request("/api/motors/test","POST",{motor:hold.motor,direction:hold.dir,speed:speed,seq:nextSeq()})
     .then(function(s){motorTestInFlight=false;setState(s);}).catch(function(e){
       motorTestInFlight=false;
-      clearMotorHoldUI();
+      if(motorHold===hold)clearMotorHoldUI();
       if(e.data&&e.data.state){setState(e.data.state);}else{showError(e);}
     });
+}
+function startMotorHold(btn){
+  clearMotorHoldUI();
+  keyActive=false;
+  clearActive();
+  var hold={motor:btn.dataset.motor,dir:Number(btn.dataset.dir),btn:btn};
+  motorHold=hold;
+  btn.classList.add("active");
+  sendMotorTest(hold,false);
+  return hold;
 }
 function activate(name){
   if(!commands[name])return;
@@ -359,6 +384,17 @@ function setState(s){
   $("speedSlider").max=String(maxPwm);
   if(Number($("speedSlider").value)>maxPwm)$("speedSlider").value=String(maxPwm);
   $("speedOut").textContent=$("speedSlider").value+"%";
+  // Wheel sliders start at the server's effective minimum, so 0 is never sent.
+  var wheelMin=Math.ceil(Math.min(Number(s.motor_min_pwm)||0,maxPwm));
+  MOTOR_NAMES.forEach(function(m){
+    var sl=$("motorSpeed"+m);
+    sl.min=String(wheelMin);
+    sl.max=String(maxPwm);
+    if(!wheelSpeedReady)sl.value=String(Math.max(wheelMin,Math.round(maxPwm*0.45)));
+    $("motorSpeedOut"+m).textContent=sl.value+"%";
+  });
+  wheelSpeedReady=true;
+  $("wheelMinNote").textContent="минимум "+wheelMin+"%";
   $("modeBadge").textContent=s.mode==="hardware"?"РЕЖИМ · МАШИНКА":"РЕЖИМ · ДЕМО";
   $("modeBadge").className="badge "+(s.mode==="hardware"?"online":"demo");
   $("linkBadge").textContent="связь активна";
@@ -631,55 +667,56 @@ document.querySelectorAll("[data-motor-invert]").forEach(function(cb){
   });
 });
 document.querySelectorAll(".wheel-test-btn").forEach(function(btn){
-  var motor=btn.dataset.motor;
+  // Per button: with multi-touch another button's click must not be swallowed.
+  var pointerHandled=false;
   btn.addEventListener("pointerdown",function(ev){
     if(ev.button!==undefined&&ev.button!==0)return;
-    stopMotorTest(false);
-    keyActive=false;
-    clearActive();
-    motorHold=motor;
+    ev.preventDefault();
+    try{btn.setPointerCapture(ev.pointerId);}catch(e){}
+    var hold=startMotorHold(btn);
     motorHoldStartedAt=performance.now();
-    motorPointerHandled=true;
-    btn.classList.add("active");
-    sendMotorTest(motor);
+    pointerHandled=true;
     motorHoldInterval=window.setInterval(function(){
-      if(motorHold===motor&&!active)sendMotorTest(motor);
+      if(motorHold===hold&&!active)sendMotorTest(hold,true);
     },240);
   });
   btn.addEventListener("pointerup",function(){
-    if(motorHold!==motor)return;
+    var hold=motorHold;
+    if(!hold||hold.btn!==btn)return;
     if(motorHoldInterval){clearInterval(motorHoldInterval);motorHoldInterval=null;}
     var elapsed=performance.now()-motorHoldStartedAt;
     if(elapsed<220){
       var remaining=Math.max(100,650-elapsed);
       motorPulseTimer=window.setTimeout(function(){
         motorPulseTimer=null;
-        stopMotorTest(true);
+        releaseMotorHold(hold);
       },remaining);
     }else{
-      stopMotorTest(true);
+      releaseMotorHold(hold);
     }
   });
-  btn.addEventListener("pointercancel",function(){
-    if(motorHold===motor&&!motorPulseTimer)stopMotorTest(true);
+  ["pointercancel","pointerleave","lostpointercapture"].forEach(function(type){
+    btn.addEventListener(type,function(){
+      if(motorHold&&motorHold.btn===btn&&!motorPulseTimer)releaseMotorHold(motorHold);
+    });
   });
-  btn.addEventListener("pointerleave",function(){
-    if(motorHold===motor&&!motorPulseTimer)stopMotorTest(true);
-  });
+  btn.addEventListener("contextmenu",function(ev){ev.preventDefault();});
   btn.addEventListener("click",function(){
-    if(motorPointerHandled){motorPointerHandled=false;return;}
-    stopMotorTest(false);
-    keyActive=false;
-    clearActive();
-    motorHold=motor;
-    btn.classList.add("active");
-    sendMotorTest(motor);
+    if(pointerHandled){pointerHandled=false;return;}
+    var hold=startMotorHold(btn);
     motorPulseTimer=window.setTimeout(function(){
       motorPulseTimer=null;
-      stopMotorTest(true);
+      releaseMotorHold(hold);
     },650);
   });
 });
+MOTOR_NAMES.forEach(function(m){
+  $("motorSpeed"+m).addEventListener("input",function(){
+    // A running hold picks the new value up on its next keepalive tick.
+    $("motorSpeedOut"+m).textContent=this.value+"%";
+  });
+});
+$("wheelStopAll").addEventListener("click",stop);
 window.setInterval(function(){showTrim(state);},500);
 })();
 </script>
