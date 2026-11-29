@@ -7,7 +7,7 @@ Web control panel for a Keyestudio KS0223 4WD car on a Raspberry Pi 4B: four DC 
 - `robot_control.py` — entry point: CLI args, backend choice, HTTP server, signal handling, shutdown.
 - `config.py` — all pins, timings, limits and other numbers.
 - `hardware.py` — `SimulationBackend` (no GPIO) and `RaspberryPiBackend` (RPi.GPIO motors/sensor, servo via pigpio or RPi.GPIO software PWM); `servo_pulse_us`, `clamp`.
-- `controller.py` — `RobotController`: state under `self.lock`, background thread (command lease, drive ramp, scan, servo release, sensor, battery stop).
+- `controller.py` — `RobotController`: state under `self.lock`, background thread (command lease, drive ramp, sensor, battery stop) and `robot-servo` thread (smooth servo motion, scan, idle release on RPi.GPIO).
 - `web.py` + `web/index.html` — HTTP server, JSON API (`/api/auth`, `/api/state`, `/api/drive`, `/api/stop`, `/api/motors/test`, `/api/servo`, ...), the panel page.
 - `calibration.py` — `calibration.json` read/write (servo centre, drive trims, battery).
 - `battery.py` — vcgencmd undervoltage flags and optional ADS1115 readings.

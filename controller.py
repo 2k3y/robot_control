@@ -37,17 +37,18 @@ from config import (
     MOTORS,
     OBSTACLE_STOP_CM,
     RIGHT_TRIM,
-    SCAN_INTERVAL_SECONDS,
     SCAN_MAX_DEG,
     SCAN_MIN_DEG,
-    SCAN_STEP_DEG,
     SENSOR_READ_INTERVAL_SECONDS,
     SERVO_CENTER_DEG,
     SERVO_CENTER_OFFSET_DEG,
     SERVO_MAX_DEG,
+    SERVO_MAX_SPEED_DEG_S,
+    SERVO_MAX_STEP_SECONDS,
     SERVO_MIN_DEG,
     SERVO_OFFSET_LIMIT_DEG,
     SERVO_SETTLE_SECONDS,
+    SERVO_UPDATE_SECONDS,
     STATE_DISTANCE_MAX_AGE_SECONDS,
     TRIM_MAX,
     TRIM_MIN,
@@ -273,6 +274,8 @@ class RobotController:
         self.lock = threading.RLock()
         self.stop_event = threading.Event()
         self.worker: threading.Thread | None = None
+        self.servo_stop_event = threading.Event()
+        self.servo_worker: threading.Thread | None = None
         # target_*: commanded direction x speed (PWM %). left/right: ramped
         # values actually applied (before trim).
         self.target_left = 0.0
@@ -294,9 +297,10 @@ class RobotController:
         self._last_ramp_time = time.monotonic()
         self._last_battery_check = time.monotonic()
         self.speed_setting = min(DEFAULT_SPEED_PWM, max_pwm)
+        # servo_angle: current (smoothly moving) angle; servo_target: where it goes.
         self.servo_angle = SERVO_CENTER_DEG
+        self.servo_target = SERVO_CENTER_DEG
         self.scan_enabled = False
-        self.scan_direction = 1.0
         self.distance_cm: float | None = None
         self.distance_updated = 0.0
         self.distance_angle = SERVO_CENTER_DEG
@@ -305,9 +309,14 @@ class RobotController:
         self.message = "Готова к подключению"
         self.fault = ""
         self._last_sensor_read = 0.0
-        self._last_scan_update = time.monotonic()
+        # Last angle sent to the backend (the backend is centred at start);
+        # None forces a re-send. Only the servo thread calls backend.set_servo
+        # and writes _servo_sent; other threads request a re-send via the flag.
+        self._servo_sent: float | None = SERVO_CENTER_DEG
+        self._servo_resend = False
         self._servo_moved_at = time.monotonic()
         self._servo_released = False
+        self._last_servo_error: str | None = None
         self.servo_offset_deg = load_servo_offset()
         self.backend.set_center_offset(self.servo_offset_deg)
         LOG.info("Servo centre offset: %+.1f deg", self.servo_offset_deg)
@@ -318,6 +327,12 @@ class RobotController:
             target=self._background_loop, name="robot-io", daemon=True
         )
         self.worker.start()
+        # Separate thread: smooth servo motion is not delayed by the HC-SR04 read
+        # and cannot delay the lease/stop logic.
+        self.servo_worker = threading.Thread(
+            target=self._servo_loop, name="robot-servo", daemon=True
+        )
+        self.servo_worker.start()
 
     def _has_active_motion_locked(self) -> bool:
         return bool(
@@ -365,38 +380,6 @@ class RobotController:
                 # Outputs changed without a ramp step (kickstart end, zero drive
                 # during a wheel test) or a previous set_motors failed: re-send.
                 self._safe_apply_locked(now, "output update")
-            if (
-                self.scan_enabled
-                and now - self._last_scan_update >= SCAN_INTERVAL_SECONDS
-            ):
-                self.servo_angle += self.scan_direction * SCAN_STEP_DEG
-                if self.servo_angle >= SCAN_MAX_DEG:
-                    self.servo_angle = SCAN_MAX_DEG
-                    self.scan_direction = -1.0
-                elif self.servo_angle <= SCAN_MIN_DEG:
-                    self.servo_angle = SCAN_MIN_DEG
-                    self.scan_direction = 1.0
-                try:
-                    self.backend.set_servo(self.servo_angle)
-                    self._servo_moved_at = now
-                    self._servo_released = False
-                except Exception as exc:
-                    LOG.exception("Servo error during scan; scan disabled")
-                    self.fault = "Ошибка сервопривода: " + str(exc)
-                    self.scan_enabled = False
-                self._last_scan_update = now
-            if (
-                not self.scan_enabled
-                and not self._servo_released
-                and now - self._servo_moved_at >= SERVO_SETTLE_SECONDS
-            ):
-                # Stop the pulse once the servo has settled: no idle jitter.
-                try:
-                    self.backend.release_servo()
-                except Exception as exc:
-                    LOG.exception("Servo release failed")
-                    self.fault = "Ошибка сервопривода: " + str(exc)
-                self._servo_released = True
 
         if (
             self.ultrasonic_enabled
@@ -431,6 +414,56 @@ class RobotController:
                         LOG.error("Sensor error: %s", exc, exc_info=exc)
                     self.fault = fault
             self._last_sensor_read = now
+
+    def _servo_loop(self) -> None:
+        last = time.monotonic()
+        while not self.servo_stop_event.wait(SERVO_UPDATE_SECONDS):
+            now = time.monotonic()
+            # Real elapsed time, capped so a stalled thread does not jump the servo.
+            dt = clamp(now - last, 0.0, SERVO_MAX_STEP_SECONDS)
+            last = now
+            try:
+                self._servo_tick(now, dt)
+                self._last_servo_error = None
+            except Exception as exc:
+                text = f"{type(exc).__name__}: {exc}"
+                if text != self._last_servo_error:
+                    LOG.exception("Servo error; scan disabled")
+                self._last_servo_error = text
+                with self.lock:
+                    self.fault = "Ошибка сервопривода: " + str(exc)
+                    self.scan_enabled = False
+
+    def _servo_tick(self, now: float, dt: float) -> None:
+        """Move servo_angle toward servo_target; backend calls run outside self.lock."""
+        with self.lock:
+            if self._servo_resend:
+                self._servo_resend = False
+                self._servo_sent = None
+            if self.scan_enabled and self.servo_angle == self.servo_target:
+                self.servo_target = (
+                    SCAN_MIN_DEG if self.servo_target == SCAN_MAX_DEG else SCAN_MAX_DEG
+                )
+            self.servo_angle = self._approach(
+                self.servo_angle, self.servo_target, SERVO_MAX_SPEED_DEG_S * dt
+            )
+            send = self.servo_angle if self.servo_angle != self._servo_sent else None
+            idle = not self.scan_enabled and self.servo_angle == self.servo_target
+        if send is not None:
+            # On failure _servo_sent keeps the old value, so the next step retries.
+            self.backend.set_servo(send)
+            self._servo_sent = send
+            self._servo_moved_at = now
+            self._servo_released = False
+        elif (
+            idle
+            and not getattr(self.backend, "servo_holds", True)
+            and not self._servo_released
+            and now - self._servo_moved_at >= SERVO_SETTLE_SECONDS
+        ):
+            # Software PWM only: stop the pulse once settled, no idle jitter.
+            self._servo_released = True
+            self.backend.release_servo()
 
     def _check_battery_locked(self, now: float) -> None:
         """Ramp the wheels to zero and stop while the ADC reports a critical pack."""
@@ -865,26 +898,21 @@ class RobotController:
         if angle is not None and not math.isfinite(float(angle)):
             raise ValueError("angle должен быть конечным числом")
         with self.lock:
+            # Only the target changes here; the servo thread moves the hardware.
             if scan is not None:
                 self.scan_enabled = bool(scan)
-                self._last_scan_update = time.monotonic()
-                if self.scan_enabled:
-                    self.scan_direction = (
-                        1.0 if self.servo_angle < SERVO_CENTER_DEG else -1.0
-                    )
+                if not self.scan_enabled:
+                    self.servo_target = SERVO_CENTER_DEG
+                elif abs(self.servo_angle - SCAN_MIN_DEG) > abs(
+                    self.servo_angle - SCAN_MAX_DEG
+                ):
+                    self.servo_target = SCAN_MIN_DEG  # start toward the farther limit
                 else:
-                    self.servo_angle = SERVO_CENTER_DEG
-                    self._move_servo_locked()
+                    self.servo_target = SCAN_MAX_DEG
             elif angle is not None:
                 self.scan_enabled = False
-                self.servo_angle = clamp(float(angle), SERVO_MIN_DEG, SERVO_MAX_DEG)
-                self._move_servo_locked()
+                self.servo_target = clamp(float(angle), SERVO_MIN_DEG, SERVO_MAX_DEG)
             return self.state_locked()
-
-    def _move_servo_locked(self) -> None:
-        self.backend.set_servo(self.servo_angle)
-        self._servo_moved_at = time.monotonic()
-        self._servo_released = False
 
     def trim_servo(
         self, delta_deg: float | None = None, save: bool = False
@@ -910,8 +938,9 @@ class RobotController:
                 )
                 self.backend.set_center_offset(self.servo_offset_deg)
                 self.scan_enabled = False
-                self.servo_angle = SERVO_CENTER_DEG
-                self._move_servo_locked()
+                self.servo_target = SERVO_CENTER_DEG
+                # Re-send even when already centred: re-arms a released servo.
+                self._servo_resend = True
             return self.state_locked()
 
     def state_locked(self) -> dict[str, Any]:
@@ -962,6 +991,7 @@ class RobotController:
                 abs(self.right) / 100.0 * MOTOR_RPM_AT_RATED_VOLTAGE, 1
             ),
             "servo_angle": round(self.servo_angle, 1),
+            "servo_target": round(self.servo_target, 1),
             "servo_offset_deg": round(self.servo_offset_deg, 1),
             "distance_angle": round(self.distance_angle, 1),
             "scan_enabled": self.scan_enabled,
@@ -984,8 +1014,12 @@ class RobotController:
 
     def close(self) -> None:
         self.stop_event.set()
+        self.servo_stop_event.set()
         if self.worker and self.worker.is_alive():
             self.worker.join(timeout=WORKER_JOIN_TIMEOUT_SECONDS)
+        # Stop the servo thread before backend.close() parks the servo.
+        if self.servo_worker and self.servo_worker.is_alive():
+            self.servo_worker.join(timeout=WORKER_JOIN_TIMEOUT_SECONDS)
         try:
             self.backend.close()
         except Exception:

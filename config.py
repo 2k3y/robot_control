@@ -52,8 +52,9 @@ SERVO_PERIOD_US = 20000.0  # PWM period at 50 Hz, microseconds
 
 SCAN_MIN_DEG = 20.0  # scan sweep lower bound, degrees
 SCAN_MAX_DEG = 160.0  # scan sweep upper bound, degrees
-SCAN_STEP_DEG = 3.0  # scan step, degrees
-SCAN_INTERVAL_SECONDS = 0.06  # time between scan steps, seconds
+SERVO_MAX_SPEED_DEG_S = 120.0  # servo motion speed (moves and scan), degrees/second
+SERVO_UPDATE_SECONDS = 0.02  # servo thread period, seconds
+SERVO_MAX_STEP_SECONDS = 0.1  # longest elapsed time counted in one servo step, seconds
 
 # --- Ultrasonic sensor (HC-SR04) ---------------------------------------------
 
@@ -108,8 +109,11 @@ SERVO_CENTER_PULSE_US = 1500.0
 SERVO_US_PER_DEG = 11.0  # pulse width change per degree, microseconds
 SERVO_OFFSET_LIMIT_DEG = 30.0  # centre correction is clamped to +-this, degrees
 SERVO_TRIM_STEP_DEG = 1.0  # one trim button press, degrees
-# Idle time after the last move before the pulse is switched off, seconds.
+# Idle time after the last move before the pulse is switched off (RPi.GPIO
+# only; pigpio keeps the pulse on), seconds.
 SERVO_SETTLE_SECONDS = 0.6
+# Wait after stopping the RPi.GPIO servo PWM so its thread ends the last period, seconds.
+SERVO_PWM_STOP_WAIT_SECONDS = 0.03
 # Time to let the servo reach the centre before GPIO cleanup, seconds.
 SERVO_PARK_SECONDS = 0.3
 # Servo pulse generator: "auto" uses pigpio (DMA-timed, no jitter) when the
