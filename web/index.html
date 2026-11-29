@@ -16,7 +16,7 @@ main{max-width:1400px;margin:0 auto;padding:20px;display:grid;gap:16px;grid-temp
 .control-card{grid-column:1}.visual-card{grid-column:2}.sensor-card{grid-column:3}.chart-card{grid-column:1/3}.readme-card{grid-column:3}
 .metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px}.metric{background:#0b131d;border:1px solid #223142;padding:12px;border-radius:13px}.metric-label{font-size:11px;color:var(--muted)}.metric-value{font-size:25px;font-weight:750;margin-top:3px;letter-spacing:-.5px}.metric-value small{font-size:12px;color:var(--muted);font-weight:500}
 .command{display:flex;align-items:center;gap:8px;border-radius:11px;padding:9px 11px;background:#111f2b;margin:12px 0;color:var(--cyan);font-weight:650;font-size:13px}.led{height:8px;width:8px;background:var(--green);border-radius:50%;box-shadow:0 0 12px var(--green)}.command.stop .led{background:#526174;box-shadow:none}.command.warn{color:var(--amber);background:#2a2112}.command.warn .led{background:var(--amber);box-shadow:0 0 12px var(--amber)}
-.dpad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:64px 64px 64px;gap:8px;max-width:300px;margin:0 auto 13px}.drive-btn{border:1px solid #35506b;border-radius:14px;color:#eaf6ff;background:linear-gradient(160deg,#1d3349,#142438);font-size:23px;font-weight:700;cursor:pointer;touch-action:manipulation;transition:transform .09s,border-color .12s,background .12s;box-shadow:inset 0 1px #ffffff0c}.drive-btn:hover{border-color:var(--blue);background:#214665}.drive-btn:active{transform:scale(.96)}.drive-btn.active{border-color:var(--cyan);box-shadow:0 0 0 2px #51e0d033}.drive-btn.stop-btn{background:linear-gradient(145deg,#87364b,#592437);border-color:#a9485d;font-size:14px;letter-spacing:.7px}.drive-btn.stop-btn:hover{background:#a53c55}.blank{visibility:hidden}
+.dpad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:64px 64px 64px;gap:8px;max-width:300px;margin:0 auto 13px}.drive-btn{border:1px solid #35506b;border-radius:14px;color:#eaf6ff;background:linear-gradient(160deg,#1d3349,#142438);font-size:23px;font-weight:700;cursor:pointer;touch-action:manipulation;transition:transform .09s,border-color .12s,background .12s;box-shadow:inset 0 1px #ffffff0c}.drive-btn:hover{border-color:var(--blue);background:#214665}.drive-btn:active{transform:scale(.96)}.drive-btn.active{border-color:var(--cyan);box-shadow:0 0 0 2px #51e0d033}.drive-btn.stop-btn{background:linear-gradient(145deg,#87364b,#592437);border-color:#a9485d;font-size:14px;letter-spacing:.7px}.drive-btn.stop-btn:hover{background:#a53c55}.blank{visibility:hidden}.drive-btn[data-command]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 .slider-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:13px 0 5px}.slider-row label{font-size:13px;color:#c5d3e1}.slider-row output{font-variant-numeric:tabular-nums;color:var(--cyan);font-weight:700}.range{width:100%;accent-color:var(--cyan);height:20px;cursor:pointer}.hint{font-size:11px;color:var(--muted);margin-top:4px}
 .pill-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.pill{padding:6px 9px;border-radius:9px;border:1px solid #273c50;background:#0b141f;color:#b8c9d9;font-size:11px}
 .canvas-wrap{background:#09111a;border:1px solid #233548;border-radius:14px;overflow:hidden;position:relative}.canvas-wrap canvas{display:block;width:100%;height:310px}.canvas-label{position:absolute;left:12px;top:9px;font-size:11px;color:#8198ae;background:#0d1722c9;border:1px solid #263a4c;border-radius:7px;padding:4px 8px;pointer-events:none}.pose-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.pose{font-size:11px;color:var(--muted);border:1px solid #26384a;background:#0c1520;padding:6px 8px;border-radius:8px;font-variant-numeric:tabular-nums}
@@ -54,7 +54,7 @@ main{max-width:1400px;margin:0 auto;padding:20px;display:grid;gap:16px;grid-temp
 </header>
 <main>
   <section class="card control-card">
-    <h2><span>Ручное управление</span><span class="eyebrow">клик → движение</span></h2>
+    <h2><span>Ручное управление</span><span class="eyebrow">удержание → движение</span></h2>
     <div id="gpioWarnBox" class="gpio-warn" style="display:none"></div>
     <div class="metrics">
       <div class="metric"><div class="metric-label">Расчётная скорость</div><div class="metric-value"><span id="speedValue">0.00</span><small> м/с</small></div></div>
@@ -74,7 +74,7 @@ main{max-width:1400px;margin:0 auto;padding:20px;display:grid;gap:16px;grid-temp
     </div>
     <div class="slider-row"><label for="speedSlider">Мощность моторов</label><output id="speedOut">30%</output></div>
     <input id="speedSlider" class="range" type="range" min="0" max="50" value="30" step="1">
-    <div class="hint">Кнопка направления включает движение; для остановки нажмите СТОП. Клавиши WASD/стрелки работают с удержанием, пробел — стоп.</div>
+    <div class="hint">Кнопку направления держите: машинка едет, пока она нажата. СТОП останавливает сразу. Клавиши WASD/стрелки работают с удержанием, пробел — стоп.</div>
     <div class="pill-row"><span class="pill">M1 + M2 · левый борт</span><span class="pill">M3 + M4 · правый борт</span><span class="pill">автостоп при обрыве связи</span></div>
     <div class="slider-row"><label>Подстройка прямолинейности</label></div>
     <div class="trim-actions">
@@ -180,6 +180,9 @@ var motorHoldInterval = null;
 var motorPulseTimer = null;
 var motorHoldStartedAt = 0;
 var motorPointerHandled = false;
+var seq = 0;
+var driveInFlight = false;
+var motorTestInFlight = false;
 var commands = {
   forward:{left:1,right:1,label:"Вперёд"},
   back:{left:-1,right:-1,label:"Назад"},
@@ -187,6 +190,7 @@ var commands = {
   right:{left:1,right:-1,label:"Поворот вправо"}
 };
 var $ = function(id){return document.getElementById(id);};
+function nextSeq(){return ++seq;}
 
 function authShow(){ $("auth").style.display="grid"; $("pin").focus(); }
 function authHide(){ $("auth").style.display="none"; }
@@ -194,13 +198,19 @@ function request(path, method, body){
   var options={method:method||"GET",headers:{}};
   if(token){ options.headers["X-Control-Token"]=token; }
   if(body!==undefined){options.headers["Content-Type"]="application/json";options.body=JSON.stringify(body);}
+  var timer=null;
+  if(typeof AbortController!=="undefined"){
+    var aborter=new AbortController();
+    options.signal=aborter.signal;
+    timer=setTimeout(function(){aborter.abort();},1000);
+  }
   return fetch(path,options).then(function(r){
     return r.json().catch(function(){return {};}).then(function(data){
-      if(r.status===401){token="";authShow();}
+      if(r.status===401){token="";resetControls();authShow();}
       if(!r.ok){var error=new Error(data.error||"Ошибка связи");error.data=data;throw error;}
       return data;
     });
-  });
+  }).then(function(data){clearTimeout(timer);return data;},function(e){clearTimeout(timer);throw e;});
 }
 $("loginForm").addEventListener("submit",function(ev){
   ev.preventDefault();
@@ -211,11 +221,22 @@ $("loginForm").addEventListener("submit",function(ev){
     .catch(function(e){$("loginError").textContent=e.message;});
 });
 
+function clearActive(){
+  active=null;
+  document.querySelectorAll(".drive-btn[data-command]").forEach(function(b){b.classList.remove("active");});
+}
+function resetControls(){
+  keyActive=false;
+  clearActive();
+  clearMotorHoldUI();
+}
 function sendDrive(){
-  if(!active||!token)return Promise.resolve();
-  return request("/api/drive","POST",{left:active.left,right:active.right,speed:Number($("speedSlider").value)})
-    .then(function(s){setState(s);}).catch(function(e){
-      if(e.data&&e.data.state){active=null;document.querySelectorAll(".drive-btn[data-command]").forEach(function(b){b.classList.remove("active");});setState(e.data.state);}
+  if(!active||!token||driveInFlight)return Promise.resolve();
+  driveInFlight=true;
+  return request("/api/drive","POST",{left:active.left,right:active.right,speed:Number($("speedSlider").value),seq:nextSeq()})
+    .then(function(s){driveInFlight=false;setState(s);}).catch(function(e){
+      driveInFlight=false;
+      if(e.data&&e.data.state){clearActive();setState(e.data.state);}
     });
 }
 function clearMotorHoldUI(){
@@ -229,10 +250,12 @@ function stopMotorTest(sendStop){
   if(sendStop!==false){stop();}
 }
 function sendMotorTest(motor){
-  if(!token)return Promise.resolve();
+  if(!token||motorTestInFlight)return Promise.resolve();
+  motorTestInFlight=true;
   var speed=Number($("speedSlider").value);
-  return request("/api/motors/test","POST",{motor:motor,direction:1,speed:speed})
-    .then(function(s){setState(s);}).catch(function(e){
+  return request("/api/motors/test","POST",{motor:motor,direction:1,speed:speed,seq:nextSeq()})
+    .then(function(s){motorTestInFlight=false;setState(s);}).catch(function(e){
+      motorTestInFlight=false;
       clearMotorHoldUI();
       if(e.data&&e.data.state){setState(e.data.state);}else{showError(e);}
     });
@@ -245,20 +268,37 @@ function activate(name){
   sendDrive();
 }
 function stop(){
-  active=null;
+  clearActive();
   clearMotorHoldUI();
-  document.querySelectorAll(".drive-btn[data-command]").forEach(function(b){b.classList.remove("active");});
-  if(token)request("/api/stop","POST",{}).then(setState).catch(function(){});
+  if(token)request("/api/stop","POST",{seq:nextSeq()}).then(setState).catch(function(){});
+}
+function sendKeepaliveStop(){
+  if(!token)return;
+  try{fetch("/api/stop",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","X-Control-Token":token},body:JSON.stringify({seq:nextSeq()})});}catch(e){}
+}
+// Shared by blur, pagehide and visibilitychange: stops driving and wheel-test hold.
+function stopAll(){
+  keyActive=false;
+  stop();
 }
 document.querySelectorAll(".drive-btn[data-command]").forEach(function(b){
-  b.addEventListener("click",function(){activate(b.dataset.command);});
+  b.addEventListener("pointerdown",function(ev){
+    if(ev.button!==undefined&&ev.button!==0)return;
+    ev.preventDefault();
+    try{b.setPointerCapture(ev.pointerId);}catch(e){}
+    activate(b.dataset.command);
+  });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(function(type){
+    b.addEventListener(type,function(){if(active!==null)stop();});
+  });
+  b.addEventListener("contextmenu",function(ev){ev.preventDefault();});
 });
 $("stopButton").addEventListener("click",stop);
 $("speedSlider").addEventListener("input",function(){
   $("speedOut").textContent=this.value+"%";
   if(active)sendDrive();
 });
-window.setInterval(function(){if(active)sendDrive();},240);
+window.setInterval(function(){if(active&&!motorHold)sendDrive();},240);
 
 document.addEventListener("keydown",function(ev){
   if(ev.target && /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName))return;
@@ -270,11 +310,10 @@ document.addEventListener("keydown",function(ev){
 document.addEventListener("keyup",function(ev){
   if(keyActive && /^(w|a|s|d|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(ev.key)){keyActive=false;stop();}
 });
-document.addEventListener("visibilitychange",function(){if(document.hidden)stop();});
-window.addEventListener("beforeunload",function(){
-  if(!token)return;
-  try{fetch("/api/stop",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","X-Control-Token":token},body:"{}"});}catch(e){}
-});
+document.addEventListener("visibilitychange",function(){if(document.hidden)stopAll();});
+window.addEventListener("blur",stopAll);
+window.addEventListener("pagehide",function(){stopAll();sendKeepaliveStop();});
+window.addEventListener("beforeunload",sendKeepaliveStop);
 
 $("scanButton").addEventListener("click",function(){
   var enabled=!(state&&state.scan_enabled);
@@ -596,13 +635,15 @@ document.querySelectorAll(".wheel-test-btn").forEach(function(btn){
   btn.addEventListener("pointerdown",function(ev){
     if(ev.button!==undefined&&ev.button!==0)return;
     stopMotorTest(false);
+    keyActive=false;
+    clearActive();
     motorHold=motor;
     motorHoldStartedAt=performance.now();
     motorPointerHandled=true;
     btn.classList.add("active");
     sendMotorTest(motor);
     motorHoldInterval=window.setInterval(function(){
-      if(motorHold===motor)sendMotorTest(motor);
+      if(motorHold===motor&&!active)sendMotorTest(motor);
     },240);
   });
   btn.addEventListener("pointerup",function(){
@@ -628,6 +669,8 @@ document.querySelectorAll(".wheel-test-btn").forEach(function(btn){
   btn.addEventListener("click",function(){
     if(motorPointerHandled){motorPointerHandled=false;return;}
     stopMotorTest(false);
+    keyActive=false;
+    clearActive();
     motorHold=motor;
     btn.classList.add("active");
     sendMotorTest(motor);
